@@ -3,8 +3,9 @@ import type { User } from '@/types'
 
 interface LoginResponse {
   user: User
-  token: string
+  access_token: string
   refresh_token: string
+  expires_in: number
 }
 
 interface ForgotPasswordResponse {
@@ -13,13 +14,15 @@ interface ForgotPasswordResponse {
 
 export const authService = {
   login: async (email: string, password: string): Promise<LoginResponse> => {
-    const { data } = await api.post<LoginResponse>('/auth/login', { email, password })
-    return data
+    const response = await api.post('/auth/login', { email, password })
+    const body = response.data
+    return body.data || body
   },
 
   refreshToken: async (refreshToken: string): Promise<{ token: string }> => {
-    const { data } = await api.post<{ token: string }>('/auth/refresh', { refresh_token: refreshToken })
-    return data
+    const response = await api.post('/auth/refresh', { refresh_token: refreshToken })
+    const body = response.data
+    return body.data || body
   },
 
   logout: async (): Promise<void> => {
@@ -27,40 +30,47 @@ export const authService = {
   },
 
   forgotPassword: async (email: string): Promise<ForgotPasswordResponse> => {
-    const { data } = await api.post<ForgotPasswordResponse>('/auth/forgot-password', { email })
-    return data
+    const response = await api.post('/auth/forgot-password', { email })
+    const body = response.data
+    return body.data || body
   },
 
   resetPassword: async (token: string, password: string): Promise<{ message: string }> => {
-    const { data } = await api.post<{ message: string }>('/auth/reset-password', { token, password })
-    return data
+    const response = await api.post('/auth/reset-password', { token, password })
+    const body = response.data
+    return body.data || body
   },
 
   changePassword: async (currentPassword: string, newPassword: string): Promise<{ message: string }> => {
-    const { data } = await api.post<{ message: string }>('/auth/change-password', {
+    const response = await api.post('/auth/change-password', {
       current_password: currentPassword,
       new_password: newPassword,
     })
-    return data
+    const body = response.data
+    return body.data || body
   },
 
   getMe: async (): Promise<User> => {
-    const { data } = await api.get<User>('/auth/me')
-    return data
+    const response = await api.get('/auth/me')
+    const body = response.data
+    return body.data || body
   },
 
   enable2FA: async (): Promise<{ qr_code: string; secret: string }> => {
-    const { data } = await api.post<{ qr_code: string; secret: string }>('/auth/2fa/enable')
-    return data
+    const response = await api.post('/auth/2fa/enable')
+    const body = response.data
+    return body.data || body
   },
 
   verify2FA: async (code: string): Promise<{ backup_codes: string[] }> => {
-    const { data } = await api.post<{ backup_codes: string[] }>('/auth/2fa/verify', { code })
-    return data
+    const response = await api.post('/auth/2fa/verify', { code })
+    const body = response.data
+    return body.data || body
   },
 
   disable2FA: async (code: string): Promise<{ message: string }> => {
-    const { data } = await api.post<{ message: string }>('/auth/2fa/disable', { code })
-    return data
+    const response = await api.post('/auth/2fa/disable', { code })
+    const body = response.data
+    return body.data || body
   },
 }

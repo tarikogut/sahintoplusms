@@ -30,7 +30,7 @@ export default function LoginPage() {
   const mutation = useMutation({
     mutationFn: (data: LoginForm) => authService.login(data.email, data.password),
     onSuccess: (data) => {
-      setAuth(data.user, data.token)
+      setAuth(data.user, data.access_token)
       toast.success('Giriş başarılı!')
       navigate('/dashboard')
     },
