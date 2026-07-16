@@ -26,14 +26,19 @@ api.interceptors.response.use(
     const originalRequest = error.config
 
     if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true
-      useAuthStore.getState().logout()
-      window.location.href = '/login'
+      const url = originalRequest?.url || ''
+      const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/refresh') || url.includes('/auth/forgot-password') || url.includes('/auth/reset-password')
+      if (!isAuthEndpoint) {
+        originalRequest._retry = true
+        useAuthStore.getState().logout()
+        window.location.href = '/login'
+      }
       return Promise.reject(error)
     }
 
-    if (error.response?.data?.message) {
-      return Promise.reject(new Error(error.response.data.message))
+    const msg = error.response?.data?.message || error.response?.data?.error
+    if (msg) {
+      return Promise.reject(new Error(msg))
     }
 
     return Promise.reject(error)

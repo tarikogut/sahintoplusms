@@ -1,15 +1,15 @@
 package auditlogs
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	auditGroup := router.Group("/audit-logs")
 	auditGroup.Use(authMiddleware)
 	{
-		auditGroup.GET("", handler.ListLogs)
-		auditGroup.GET("/my", handler.GetMyLogs)
-		auditGroup.GET("/:id", handler.GetLog)
+		auditGroup.Get("", handler.ListLogs)
+		auditGroup.Get("/my", handler.GetMyLogs)
+		auditGroup.Get("/:id", handler.GetLog)
 	}
 }

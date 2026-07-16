@@ -1,17 +1,14 @@
 package templates
 
-import (
-	"github.com/gin-gonic/gin"
-)
+import "github.com/gofiber/fiber/v2"
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	templatesGroup := router.Group("/templates")
 	templatesGroup.Use(authMiddleware)
-	{
-		templatesGroup.POST("", handler.CreateTemplate)
-		templatesGroup.GET("", handler.ListTemplates)
-		templatesGroup.GET("/:id", handler.GetTemplate)
-		templatesGroup.PUT("/:id", handler.UpdateTemplate)
-		templatesGroup.DELETE("/:id", handler.DeleteTemplate)
-	}
+
+	templatesGroup.Post("", handler.CreateTemplate)
+	templatesGroup.Get("", handler.ListTemplates)
+	templatesGroup.Get("/:id", handler.GetTemplate)
+	templatesGroup.Put("/:id", handler.UpdateTemplate)
+	templatesGroup.Delete("/:id", handler.DeleteTemplate)
 }

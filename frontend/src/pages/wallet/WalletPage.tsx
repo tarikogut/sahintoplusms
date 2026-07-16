@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { toast } from '@/components/ui/toast'
-import { Wallet, CreditCard, Send, ArrowRight } from 'lucide-react'
+import { Wallet, CreditCard, Send, ArrowRight, PlusCircle } from 'lucide-react'
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat('tr-TR', {
@@ -70,6 +70,20 @@ export default function WalletPage() {
     onError: () => toast.error('Transfer sırasında bir hata oluştu'),
   })
 
+  const topUpMutation = useMutation({
+    mutationFn: walletService.topUp,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['wallet-balance'] })
+      queryClient.invalidateQueries({ queryKey: ['recent-transactions'] })
+      toast.success('Kredi yükleme başarılı')
+      setAmount('')
+      setDescription('')
+      setSelectedAccountId(null)
+      setSearchQuery('')
+    },
+    onError: () => toast.error('Kredi yükleme sırasında bir hata oluştu'),
+  })
+
   const handleTransfer = () => {
     if (!selectedAccountId) {
       toast.error('Lütfen bir alıcı seçin')
@@ -84,6 +98,23 @@ export default function WalletPage() {
       credit_type: creditType,
       amount: Number(amount),
       description,
+    })
+  }
+
+  const handleTopUp = () => {
+    if (!selectedAccountId) {
+      toast.error('Lütfen bir hesap seçin')
+      return
+    }
+    if (!amount || Number(amount) <= 0) {
+      toast.error('Lütfen geçerli bir tutar girin')
+      return
+    }
+    topUpMutation.mutate({
+      account_id: selectedAccountId,
+      credit_type: creditType,
+      amount: Number(amount),
+      description: description || 'Kredi yükleme',
     })
   }
 
@@ -168,8 +199,80 @@ export default function WalletPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <PlusCircle className="h-5 w-5 text-green-600" />
+              Kredi Yükle
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Input
+              label="Hesap Ara"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value)
+                setSelectedAccountId(null)
+              }}
+              placeholder="Şirket adı veya kodu ile arayın..."
+            />
+            {accounts && accounts.data.length > 0 && !selectedAccountId && (
+              <div className="max-h-40 overflow-y-auto rounded-lg border">
+                {accounts.data.map((acc) => (
+                  <button
+                    key={acc.id}
+                    className="flex w-full items-center justify-between border-b p-3 text-left hover:bg-gray-50 last:border-0"
+                    onClick={() => {
+                      setSelectedAccountId(acc.id)
+                      setSearchQuery(acc.company_name)
+                    }}
+                  >
+                    <div>
+                      <p className="font-medium">{acc.company_name}</p>
+                      <p className="text-sm text-gray-500">{acc.company_code}</p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-gray-400" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Kredi Türü</label>
+              <RadioGroup value={creditType} onValueChange={(v) => setCreditType(v as 'sms' | 'red_sms')}>
+                <RadioGroupItem value="sms" label="SMS" />
+                <RadioGroupItem value="red_sms" label="RED SMS" />
+              </RadioGroup>
+            </div>
+
+            <Input
+              label="Tutar"
+              type="number"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0.00"
+              min="0"
+            />
+
+            <Input
+              label="Açıklama"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Yükleme açıklaması..."
+            />
+
+            <Button
+              className="w-full bg-green-600 hover:bg-green-700"
+              onClick={handleTopUp}
+              disabled={topUpMutation.isPending || !selectedAccountId || !amount}
+            >
+              {topUpMutation.isPending ? 'Yükleniyor...' : 'Kredi Yükle'}
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Send className="h-5 w-5" />

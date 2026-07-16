@@ -1,17 +1,17 @@
 package providers
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	providersGroup := router.Group("/providers")
 	providersGroup.Use(authMiddleware)
 	{
-		providersGroup.GET("", handler.ListProviders)
-		providersGroup.GET("/:id", handler.GetProvider)
-		providersGroup.POST("", handler.CreateProvider)
-		providersGroup.PUT("/:id", handler.UpdateProvider)
-		providersGroup.DELETE("/:id", handler.DeleteProvider)
+		providersGroup.Get("", handler.ListProviders)
+		providersGroup.Get("/:id", handler.GetProvider)
+		providersGroup.Post("", handler.CreateProvider)
+		providersGroup.Put("/:id", handler.UpdateProvider)
+		providersGroup.Delete("/:id", handler.DeleteProvider)
 	}
 }

@@ -19,6 +19,12 @@ func (r *Repository) FindUserByEmail(email string) (*models.User, error) {
 	return &user, err
 }
 
+func (r *Repository) FindUserByIdentifier(identifier string) (*models.User, error) {
+	var user models.User
+	err := r.db.Preload("Account").Where("(email = ? OR username = ? OR phone = ?) AND status = ?", identifier, identifier, identifier, "active").First(&user).Error
+	return &user, err
+}
+
 func (r *Repository) FindUserByID(id uint) (*models.User, error) {
 	var user models.User
 	err := r.db.Preload("Account").First(&user, id).Error

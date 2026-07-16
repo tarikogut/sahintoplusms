@@ -11,6 +11,8 @@ type CreateUserRequest struct {
 	LastName  string `json:"last_name" binding:"required"`
 	Phone     string `json:"phone"`
 	Role      string `json:"role" binding:"required"`
+	AccountID *uint  `json:"account_id"`
+	Username  string `json:"username"`
 }
 
 type UpdateUserRequest struct {
@@ -26,6 +28,7 @@ type UserResponse struct {
 	ID        uint      `json:"id"`
 	AccountID uint      `json:"account_id"`
 	Email     string    `json:"email"`
+	Username  string    `json:"username"`
 	FirstName string    `json:"first_name"`
 	LastName  string    `json:"last_name"`
 	Phone     string    `json:"phone"`

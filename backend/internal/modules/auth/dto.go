@@ -7,7 +7,7 @@ import (
 )
 
 type LoginRequest struct {
-	Email      string `json:"email" binding:"required,email"`
+	Identifier string `json:"identifier" binding:"required"`
 	Password   string `json:"password" binding:"required,min=6"`
 	RememberMe bool   `json:"remember_me"`
 }
@@ -20,15 +20,15 @@ type LoginResponse struct {
 }
 
 type UserResponse struct {
-	ID            uint   `json:"id"`
-	Username      string `json:"username"`
-	Email         string `json:"email"`
-	FirstName     string `json:"first_name"`
-	LastName      string `json:"last_name"`
-	Role          string `json:"role"`
-	AccountID     uint   `json:"account_id"`
-	AccountType   string `json:"account_type"`
-	TwoFactorEnabled bool `json:"two_factor_enabled"`
+	ID               uint   `json:"id"`
+	Username         string `json:"username"`
+	Email            string `json:"email"`
+	FirstName        string `json:"first_name"`
+	LastName         string `json:"last_name"`
+	Role             string `json:"role"`
+	AccountID        uint   `json:"account_id"`
+	AccountType      string `json:"account_type"`
+	TwoFactorEnabled bool   `json:"two_factor_enabled"`
 }
 
 type RefreshRequest struct {
@@ -58,20 +58,24 @@ type Verify2FARequest struct {
 	Code string `json:"code" binding:"required"`
 }
 
+type ActAsRequest struct {
+	UserID uint `json:"user_id" binding:"required"`
+}
+
 func ToUserResponse(user *models.User) UserResponse {
 	accountType := ""
 	if user.Account.ID > 0 {
 		accountType = string(user.Account.AccountType)
 	}
 	return UserResponse{
-		ID:              user.ID,
-		Username:        user.Username,
-		Email:           user.Email,
-		FirstName:       user.FirstName,
-		LastName:        user.LastName,
-		Role:            user.Role,
-		AccountID:       user.AccountID,
-		AccountType:     accountType,
+		ID:               user.ID,
+		Username:         user.Username,
+		Email:            user.Email,
+		FirstName:        user.FirstName,
+		LastName:         user.LastName,
+		Role:             user.Role,
+		AccountID:        user.AccountID,
+		AccountType:      accountType,
 		TwoFactorEnabled: user.TwoFactorEnabled,
 	}
 }

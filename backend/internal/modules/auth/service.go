@@ -46,7 +46,7 @@ type Claims struct {
 }
 
 func (s *Service) Login(req *LoginRequest) (*LoginResponse, error) {
-	user, err := s.repo.FindUserByEmail(req.Email)
+	user, err := s.repo.FindUserByIdentifier(req.Identifier)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return nil, apperrors.Unauthorized("invalid email or password")
@@ -460,4 +460,37 @@ func generateTOTPCode(secret string, timeStep int64) string {
 
 	otp := binary % 1000000
 	return fmt.Sprintf("%06d", otp)
+}
+
+func (s *Service) ActAs(callerUserID uint, targetUserID uint) (*LoginResponse, error) {
+	caller, err := s.repo.FindUserByID(callerUserID)
+	if err != nil {
+		return nil, apperrors.Unauthorized("caller not found")
+	}
+
+	if caller.Role != "ADMIN" && caller.Role != "ANABAYI" {
+		return nil, apperrors.Forbidden("only admin or ana bayi can act as another user")
+	}
+
+	target, err := s.repo.FindUserByID(targetUserID)
+	if err != nil {
+		return nil, apperrors.NotFound("target user not found")
+	}
+
+	accessToken, expiresIn, err := s.generateAccessToken(target)
+	if err != nil {
+		return nil, apperrors.InternalServerError("failed to generate access token")
+	}
+
+	refreshToken, err := s.generateRefreshToken(target, s.config.RefreshExpiry)
+	if err != nil {
+		return nil, apperrors.InternalServerError("failed to generate refresh token")
+	}
+
+	return &LoginResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresIn:    expiresIn,
+		User:         ToUserResponse(target),
+	}, nil
 }

@@ -1,17 +1,17 @@
 package smsroutes
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	routesGroup := router.Group("/sms-routes")
 	routesGroup.Use(authMiddleware)
 	{
-		routesGroup.GET("", handler.ListRoutes)
-		routesGroup.GET("/:id", handler.GetRoute)
-		routesGroup.POST("", handler.CreateRoute)
-		routesGroup.PUT("/:id", handler.UpdateRoute)
-		routesGroup.DELETE("/:id", handler.DeleteRoute)
+		routesGroup.Get("", handler.ListRoutes)
+		routesGroup.Get("/:id", handler.GetRoute)
+		routesGroup.Post("", handler.CreateRoute)
+		routesGroup.Put("/:id", handler.UpdateRoute)
+		routesGroup.Delete("/:id", handler.DeleteRoute)
 	}
 }

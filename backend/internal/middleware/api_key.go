@@ -4,31 +4,27 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
 
 	"github.com/sahintoplusms/backend/internal/models"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
 )
 
-func APIKeyMiddleware(db *gorm.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		apiKey := c.GetHeader("X-API-Key")
+func APIKeyMiddleware(db *gorm.DB) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		apiKey := c.Get("X-API-Key")
 		if apiKey == "" {
 			apiKey = c.Query("api_key")
 		}
 
 		if apiKey == "" {
-			response.Unauthorized(c, "API key required")
-			c.Abort()
-			return
+			return response.Unauthorized(c, "API key required")
 		}
 
 		parts := strings.SplitN(apiKey, ".", 2)
 		if len(parts) != 2 {
-			response.Unauthorized(c, "invalid API key format")
-			c.Abort()
-			return
+			return response.Unauthorized(c, "invalid API key format")
 		}
 
 		keyPrefix := parts[0]
@@ -37,41 +33,34 @@ func APIKeyMiddleware(db *gorm.DB) gin.HandlerFunc {
 		var apiKeyRecord models.APIKey
 		err := db.Where("key = ? AND is_active = ?", keyPrefix, true).First(&apiKeyRecord).Error
 		if err != nil {
-			response.Unauthorized(c, "invalid API key")
-			c.Abort()
-			return
+			return response.Unauthorized(c, "invalid API key")
 		}
 
 		if apiKeyRecord.ExpiresAt != nil && apiKeyRecord.ExpiresAt.Before(time.Now()) {
-			response.Unauthorized(c, "API key has expired")
-			c.Abort()
-			return
+			return response.Unauthorized(c, "API key has expired")
 		}
 
 		if apiKeyRecord.Secret != keySecret {
-			response.Unauthorized(c, "invalid API key credentials")
-			c.Abort()
-			return
+			return response.Unauthorized(c, "invalid API key credentials")
 		}
 
 		now := time.Now()
 		db.Model(&apiKeyRecord).Update("last_used_at", &now)
 
-		c.Set("account_id", apiKeyRecord.AccountID)
-		c.Set("api_key_id", apiKeyRecord.ID)
+		c.Locals("account_id", apiKeyRecord.AccountID)
+		c.Locals("api_key_id", apiKeyRecord.ID)
 
-		c.Next()
+		return c.Next()
 	}
 }
 
-func OptionalAPIKeyMiddleware(db *gorm.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		apiKey := c.GetHeader("X-API-Key")
+func OptionalAPIKeyMiddleware(db *gorm.DB) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		apiKey := c.Get("X-API-Key")
 		if apiKey == "" {
-			c.Next()
-			return
+			return c.Next()
 		}
 
-		APIKeyMiddleware(db)(c)
+		return APIKeyMiddleware(db)(c)
 	}
 }

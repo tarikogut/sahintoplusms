@@ -1,19 +1,19 @@
 package settings
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	settingsGroup := router.Group("/settings")
 	settingsGroup.Use(authMiddleware)
 	{
-		settingsGroup.GET("", handler.ListSettings)
-		settingsGroup.GET("/:id", handler.GetSetting)
-		settingsGroup.GET("/key/:key", handler.GetSettingByKey)
-		settingsGroup.GET("/category/:category", handler.GetSettingsByCategory)
-		settingsGroup.POST("", handler.CreateSetting)
-		settingsGroup.PUT("/:id", handler.UpdateSetting)
-		settingsGroup.DELETE("/:id", handler.DeleteSetting)
+		settingsGroup.Get("", handler.ListSettings)
+		settingsGroup.Get("/:id", handler.GetSetting)
+		settingsGroup.Get("/key/:key", handler.GetSettingByKey)
+		settingsGroup.Get("/category/:category", handler.GetSettingsByCategory)
+		settingsGroup.Post("", handler.CreateSetting)
+		settingsGroup.Put("/:id", handler.UpdateSetting)
+		settingsGroup.Delete("/:id", handler.DeleteSetting)
 	}
 }

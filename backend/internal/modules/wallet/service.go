@@ -224,6 +224,95 @@ func (s *Service) DeductCredits(accountID uint, creditType models.CreditType, am
 	return walletTransaction, nil
 }
 
+func (s *Service) TopUpCredits(callerAccountID uint, req TopUpRequest) (*models.WalletTransaction, error) {
+	if req.Amount <= 0 {
+		return nil, apperrors.ErrInvalidAmount
+	}
+
+	if req.CreditType != models.CreditTypeSMS && req.CreditType != models.CreditTypeRedSMS {
+		return nil, apperrors.ErrInvalidCreditType
+	}
+
+	targetAccount, err := s.getAccountByID(req.AccountID)
+	if err != nil {
+		return nil, apperrors.ErrNotFound
+	}
+
+	if callerAccountID != req.AccountID && !s.isCallerParentOrSelf(callerAccountID, targetAccount) {
+		return nil, apperrors.ErrForbidden
+	}
+
+	wallet, err := s.repo.GetByAccountID(req.AccountID)
+	if err != nil {
+		return nil, apperrors.ErrNotFound
+	}
+
+	var currentBalance float64
+	if req.CreditType == models.CreditTypeSMS {
+		currentBalance = wallet.SMSCredit
+	} else {
+		currentBalance = wallet.RedSMSCredit
+	}
+
+	tx := s.db.Begin()
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
+	if req.CreditType == models.CreditTypeSMS {
+		wallet.SMSCredit += req.Amount
+	} else {
+		wallet.RedSMSCredit += req.Amount
+	}
+
+	if err := tx.Save(wallet).Error; err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+
+	walletTransaction := &models.WalletTransaction{
+		WalletID:        wallet.ID,
+		AccountID:       req.AccountID,
+		TransactionType: models.TransactionTypeTopUp,
+		CreditType:      req.CreditType,
+		Amount:          req.Amount,
+		BalanceBefore:   currentBalance,
+		BalanceAfter:    currentBalance + req.Amount,
+		Description:     req.Description,
+		Status:          models.TransactionStatusCompleted,
+	}
+
+	if err := tx.Create(walletTransaction).Error; err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		return nil, err
+	}
+
+	return walletTransaction, nil
+}
+
+func (s *Service) isCallerParentOrSelf(callerID uint, target *models.Account) bool {
+	if callerID == target.ID {
+		return true
+	}
+	account, err := s.getAccountByID(callerID)
+	if err != nil {
+		return false
+	}
+	if account.AccountType == models.AccountTypeAnaBayi {
+		return true
+	}
+	if target.ParentID != nil && *target.ParentID == callerID {
+		return true
+	}
+	return false
+}
+
 func (s *Service) isParentOf(parentID, childID uint) bool {
 	account, err := s.getAccountByID(childID)
 	if err != nil {

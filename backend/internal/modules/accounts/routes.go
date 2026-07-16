@@ -1,16 +1,15 @@
 package accounts
 
-import "github.com/gin-gonic/gin"
+import "github.com/gofiber/fiber/v2"
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler) {
+func RegisterRoutes(router fiber.Router, handler *Handler) {
 	accounts := router.Group("/accounts")
-	{
-		accounts.GET("", handler.ListAccounts)
-		accounts.POST("", handler.CreateAccount)
-		accounts.GET("/tree", handler.GetAccountTree)
-		accounts.GET("/:id", handler.GetAccount)
-		accounts.PUT("/:id", handler.UpdateAccount)
-		accounts.DELETE("/:id", handler.DeleteAccount)
-		accounts.GET("/:id/users", handler.GetAccountUsers)
-	}
+
+	accounts.Get("", handler.ListAccounts)
+	accounts.Post("", handler.CreateAccount)
+	accounts.Get("/tree", handler.GetAccountTree)
+	accounts.Get("/:id", handler.GetAccount)
+	accounts.Put("/:id", handler.UpdateAccount)
+	accounts.Delete("/:id", handler.DeleteAccount)
+	accounts.Get("/:id/users", handler.GetAccountUsers)
 }

@@ -2,9 +2,11 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"os"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/recover"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -34,35 +36,31 @@ import (
 
 func main() {
 	cfg := config.Load()
-	log := logger.NewLogger(cfg.Log.Level)
+	_ = logger.NewLogger(cfg.Log.Level)
 
 	zapLogger, _ := zap.NewProduction()
 	defer zapLogger.Sync()
 
 	db, err := database.NewPostgresDB(cfg.Database, zapLogger)
 	if err != nil {
-		log.Error("Failed to connect to database", "error", err)
-		os.Exit(1)
+		log.Fatalf("Failed to connect to database: %v", err)
 	}
 
 	redisClient, err := database.NewRedisClient(cfg.Redis, zapLogger)
 	if err != nil {
-		log.Error("Failed to connect to redis", "error", err)
-		os.Exit(1)
+		log.Fatalf("Failed to connect to redis: %v", err)
 	}
 	_ = redisClient
 
 	if err := models.AutoMigrate(db); err != nil {
-		log.Error("Failed to run auto migrations", "error", err)
-		os.Exit(1)
+		log.Fatalf("Failed to run auto migrations: %v", err)
 	}
-	log.Info("Auto migrations completed successfully")
+	log.Println("Auto migrations completed successfully")
 
 	seedDefaultData(db)
 
 	providerRegistry := providers.DefaultRegistry()
 	providerRegistry.Register("mock", providers.NewMockProvider())
-
 	defaultProvider, _ := providerRegistry.Get("mock")
 
 	authService := auth.NewService(db, redisClient, cfg)
@@ -124,18 +122,31 @@ func main() {
 
 	providersHandler := providers.NewHandler(db, providerRegistry)
 
-	gin.SetMode(cfg.Server.Mode)
-	r := gin.New()
-	r.Use(gin.Recovery())
-	r.Use(middleware.CORSMiddleware())
-
-	r.GET("/health", func(c *gin.Context) {
-		c.JSON(200, gin.H{"status": "ok"})
+	app := fiber.New(fiber.Config{
+		AppName:      "TopluSMS API",
+		ErrorHandler: func(c *fiber.Ctx, err error) error {
+			code := fiber.StatusInternalServerError
+			if e, ok := err.(*fiber.Error); ok {
+				code = e.Code
+			}
+			return c.Status(code).JSON(fiber.Map{
+				"success":     false,
+				"error":       err.Error(),
+				"status_code": code,
+			})
+		},
 	})
 
-	api := r.Group("/api/v1")
+	app.Use(recover.New())
+	app.Use(middleware.CORSMiddleware())
 
-	authMiddleware := middleware.AuthMiddleware(cfg)
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+
+	api := app.Group("/api/v1")
+
+	authMiddleware := middleware.AuthMiddleware(cfg, db)
 
 	auth.RegisterRoutes(api, authHandler, authMiddleware)
 
@@ -160,11 +171,10 @@ func main() {
 	settings.RegisterRoutes(api, settingsHandler, authMiddleware)
 
 	addr := fmt.Sprintf(":%s", cfg.Server.Port)
-	log.Info("Starting server", "port", cfg.Server.Port)
+	log.Printf("Starting server on port %s", cfg.Server.Port)
 
-	if err := r.Run(addr); err != nil {
-		log.Error("Failed to start server", "error", err)
-		os.Exit(1)
+	if err := app.Listen(addr); err != nil {
+		log.Fatalf("Failed to start server: %v", err)
 	}
 }
 
@@ -207,7 +217,51 @@ func seedDefaultData(db *gorm.DB) {
 		return
 	}
 
-	user := models.User{
+	bayiAccount := models.Account{
+		ID:            2,
+		ParentID:      uintPtr(1),
+		AccountType:   models.AccountTypeBayi,
+		CompanyName:   "Bayi Demo",
+		CompanyCode:   "BAYI001",
+		Phone:         "5321112233",
+		Email:         "bayi@toplusms.com",
+		Status:        "active",
+		Country:       "Türkiye",
+	}
+
+	if err := db.Create(&bayiAccount).Error; err != nil {
+		fmt.Printf("Failed to create bayi account: %v\n", err)
+		return
+	}
+
+	if err := db.Create(&models.Wallet{AccountID: 2, SMSCredit: 50000, RedSMSCredit: 25000}).Error; err != nil {
+		fmt.Printf("Failed to create bayi wallet: %v\n", err)
+		return
+	}
+
+	musteriAccount := models.Account{
+		ID:            3,
+		ParentID:      uintPtr(2),
+		AccountType:   models.AccountTypeMusteri,
+		CompanyName:   "Müşteri Demo",
+		CompanyCode:   "MUS001",
+		Phone:         "5333334455",
+		Email:         "musteri@toplusms.com",
+		Status:        "active",
+		Country:       "Türkiye",
+	}
+
+	if err := db.Create(&musteriAccount).Error; err != nil {
+		fmt.Printf("Failed to create musteri account: %v\n", err)
+		return
+	}
+
+	if err := db.Create(&models.Wallet{AccountID: 3, SMSCredit: 10000, RedSMSCredit: 5000}).Error; err != nil {
+		fmt.Printf("Failed to create musteri wallet: %v\n", err)
+		return
+	}
+
+	adminUser := models.User{
 		ID:        1,
 		AccountID: 1,
 		Username:  "admin",
@@ -215,15 +269,59 @@ func seedDefaultData(db *gorm.DB) {
 		Password:  string(hashedPassword),
 		FirstName: "Admin",
 		LastName:  "Admin",
+		Phone:     "5001112233",
 		Role:      "ADMIN",
 		Status:    "active",
 		IsActive:  true,
 	}
-
-	if err := db.Create(&user).Error; err != nil {
-		fmt.Printf("Failed to create default user: %v\n", err)
+	if err := db.Create(&adminUser).Error; err != nil {
+		fmt.Printf("Failed to create admin user: %v\n", err)
 		return
 	}
 
-	fmt.Println("Default data seeded successfully: ANA BAYI account + admin user")
+	bayiUser := models.User{
+		ID:        2,
+		AccountID: 2,
+		Username:  "bayi",
+		Email:     "bayi@toplusms.com",
+		Password:  string(hashedPassword),
+		FirstName: "Bayi",
+		LastName:  "Kullanıcı",
+		Phone:     "5321112233",
+		Role:      "BAYI",
+		Status:    "active",
+		IsActive:  true,
+	}
+	if err := db.Create(&bayiUser).Error; err != nil {
+		fmt.Printf("Failed to create bayi user: %v\n", err)
+		return
+	}
+
+	musteriUser := models.User{
+		ID:        3,
+		AccountID: 3,
+		Username:  "musteri",
+		Email:     "musteri@toplusms.com",
+		Password:  string(hashedPassword),
+		FirstName: "Müşteri",
+		LastName:  "Kullanıcı",
+		Phone:     "5333334455",
+		Role:      "MUSTERI",
+		Status:    "active",
+		IsActive:  true,
+	}
+	if err := db.Create(&musteriUser).Error; err != nil {
+		fmt.Printf("Failed to create musteri user: %v\n", err)
+		return
+	}
+
+	fmt.Println("Default data seeded: ANA BAYI (admin) + BAYI (bayi) + MUSTERI (musteri)")
+}
+
+func uintPtr(n uint) *uint {
+	return &n
+}
+
+func init() {
+	os.Setenv("TZ", "Europe/Istanbul")
 }

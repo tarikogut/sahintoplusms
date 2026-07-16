@@ -1,26 +1,27 @@
 package auth
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func RegisterRoutes(rg *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc) {
-	auth := rg.Group("/auth")
+func RegisterRoutes(router fiber.Router, h *Handler, authMiddleware fiber.Handler) {
+	auth := router.Group("/auth")
 	{
-		auth.POST("/login", h.Login)
-		auth.POST("/refresh", h.RefreshToken)
-		auth.POST("/forgot-password", h.ForgotPassword)
-		auth.POST("/reset-password", h.ResetPassword)
+		auth.Post("/login", h.Login)
+		auth.Post("/refresh", h.RefreshToken)
+		auth.Post("/forgot-password", h.ForgotPassword)
+		auth.Post("/reset-password", h.ResetPassword)
 
 		protected := auth.Group("")
 		protected.Use(authMiddleware)
 		{
-			protected.POST("/logout", h.Logout)
-			protected.POST("/change-password", h.ChangePassword)
-			protected.GET("/me", h.GetCurrentUser)
-			protected.POST("/2fa/enable", h.Enable2FA)
-			protected.POST("/2fa/verify", h.Verify2FA)
-			protected.POST("/2fa/disable", h.Disable2FA)
+			protected.Post("/logout", h.Logout)
+			protected.Post("/change-password", h.ChangePassword)
+			protected.Get("/me", h.GetCurrentUser)
+			protected.Post("/2fa/enable", h.Enable2FA)
+			protected.Post("/2fa/verify", h.Verify2FA)
+			protected.Post("/2fa/disable", h.Disable2FA)
+			protected.Post("/act-as", h.ActAs)
 		}
 	}
 }

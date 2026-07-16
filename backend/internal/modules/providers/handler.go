@@ -3,7 +3,7 @@ package providers
 import (
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 	"github.com/sahintoplusms/backend/internal/middleware"
 	"github.com/sahintoplusms/backend/internal/models"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
@@ -48,65 +48,57 @@ type UpdateProviderRequest struct {
 	MaxParts  *int   `json:"max_parts"`
 }
 
-func (h *Handler) ListProviders(c *gin.Context) {
+func (h *Handler) ListProviders(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
 	var providers []models.Provider
 	if err := h.db.Order("priority DESC").Find(&providers).Error; err != nil {
-		response.InternalError(c, "failed to fetch providers")
-		return
+		return response.InternalError(c, "failed to fetch providers")
 	}
 
 	availableTypes := h.registry.List()
 
-	response.Success(c, gin.H{
+	return response.Success(c, fiber.Map{
 		"providers":       providers,
 		"available_types": availableTypes,
 	})
 }
 
-func (h *Handler) GetProvider(c *gin.Context) {
+func (h *Handler) GetProvider(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid provider ID")
-		return
+		return response.BadRequest(c, "invalid provider ID")
 	}
 
 	var provider models.Provider
 	if err := h.db.First(&provider, id).Error; err != nil {
-		response.NotFound(c, "provider not found")
-		return
+		return response.NotFound(c, "provider not found")
 	}
 
-	response.Success(c, provider)
+	return response.Success(c, provider)
 }
 
-func (h *Handler) CreateProvider(c *gin.Context) {
+func (h *Handler) CreateProvider(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
 	var req CreateProviderRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	if !h.registry.Has(req.Type) {
-		response.BadRequest(c, "unsupported provider type")
-		return
+		return response.BadRequest(c, "unsupported provider type")
 	}
 
 	provider := models.Provider{
@@ -125,36 +117,31 @@ func (h *Handler) CreateProvider(c *gin.Context) {
 	}
 
 	if err := h.db.Create(&provider).Error; err != nil {
-		response.InternalError(c, "failed to create provider")
-		return
+		return response.InternalError(c, "failed to create provider")
 	}
 
-	response.Created(c, provider)
+	return response.Created(c, provider)
 }
 
-func (h *Handler) UpdateProvider(c *gin.Context) {
+func (h *Handler) UpdateProvider(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid provider ID")
-		return
+		return response.BadRequest(c, "invalid provider ID")
 	}
 
 	var provider models.Provider
 	if err := h.db.First(&provider, id).Error; err != nil {
-		response.NotFound(c, "provider not found")
-		return
+		return response.NotFound(c, "provider not found")
 	}
 
 	var req UpdateProviderRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	updates := make(map[string]interface{})
@@ -193,30 +180,26 @@ func (h *Handler) UpdateProvider(c *gin.Context) {
 	}
 
 	if err := h.db.Model(&provider).Updates(updates).Error; err != nil {
-		response.InternalError(c, "failed to update provider")
-		return
+		return response.InternalError(c, "failed to update provider")
 	}
 
-	response.Success(c, provider)
+	return response.Success(c, provider)
 }
 
-func (h *Handler) DeleteProvider(c *gin.Context) {
+func (h *Handler) DeleteProvider(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid provider ID")
-		return
+		return response.BadRequest(c, "invalid provider ID")
 	}
 
 	if err := h.db.Delete(&models.Provider{}, id).Error; err != nil {
-		response.InternalError(c, "failed to delete provider")
-		return
+		return response.InternalError(c, "failed to delete provider")
 	}
 
-	response.SuccessWithMessage(c, "provider deleted successfully", nil)
+	return response.SuccessWithMessage(c, "provider deleted successfully", nil)
 }

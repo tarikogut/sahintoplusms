@@ -10,7 +10,7 @@ import { authService } from '@/services/auth'
 import { useAuthStore } from '@/store/auth-store'
 
 const loginSchema = z.object({
-  email: z.string().email('Geçerli bir e-posta adresi girin'),
+  identifier: z.string().min(1, 'E-posta, telefon veya kullanıcı adı girin'),
   password: z.string().min(6, 'Şifre en az 6 karakter olmalıdır'),
   remember_me: z.boolean().optional(),
 })
@@ -24,18 +24,18 @@ export default function LoginPage() {
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '', remember_me: false },
+    defaultValues: { identifier: '', password: '', remember_me: false },
   })
 
   const mutation = useMutation({
-    mutationFn: (data: LoginForm) => authService.login(data.email, data.password),
+    mutationFn: (data: LoginForm) => authService.login(data.identifier, data.password),
     onSuccess: (data) => {
       setAuth(data.user, data.access_token)
       toast.success('Giriş başarılı!')
       navigate('/dashboard')
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Giriş başarısız')
+      toast.error(err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Giriş başarısız')
     },
   })
 
@@ -56,14 +56,14 @@ export default function LoginPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">E-posta</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">E-posta, Telefon veya Kullanıcı Adı</label>
               <input
-                type="email"
-                {...register('email')}
+                type="text"
+                {...register('identifier')}
                 className="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
-                placeholder="ornek@email.com"
+                placeholder="ornek@email.com, 5XX XXX XX XX veya kullanıcı adı"
               />
-              {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email.message}</p>}
+              {errors.identifier && <p className="mt-1 text-xs text-red-500">{errors.identifier.message}</p>}
             </div>
 
             <div>

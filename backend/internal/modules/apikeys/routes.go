@@ -1,17 +1,17 @@
 package apikeys
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	apiKeysGroup := router.Group("/api-keys")
 	apiKeysGroup.Use(authMiddleware)
 	{
-		apiKeysGroup.POST("", handler.CreateAPIKey)
-		apiKeysGroup.GET("", handler.ListAPIKeys)
-		apiKeysGroup.GET("/:id", handler.GetAPIKey)
-		apiKeysGroup.POST("/:id/toggle", handler.ToggleAPIKey)
-		apiKeysGroup.DELETE("/:id", handler.DeleteAPIKey)
+		apiKeysGroup.Post("", handler.CreateAPIKey)
+		apiKeysGroup.Get("", handler.ListAPIKeys)
+		apiKeysGroup.Get("/:id", handler.GetAPIKey)
+		apiKeysGroup.Post("/:id/toggle", handler.ToggleAPIKey)
+		apiKeysGroup.Delete("/:id", handler.DeleteAPIKey)
 	}
 }

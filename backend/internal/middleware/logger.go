@@ -4,43 +4,24 @@ import (
 	"log"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func Logger() gin.HandlerFunc {
-	return func(c *gin.Context) {
+func Logger() fiber.Handler {
+	return func(c *fiber.Ctx) error {
 		start := time.Now()
-		path := c.Request.URL.Path
-		query := c.Request.URL.RawQuery
+		path := c.Path()
 
-		c.Next()
+		err := c.Next()
 
 		latency := time.Since(start)
-		status := c.Writer.Status()
-		method := c.Request.Method
-		clientIP := c.ClientIP()
+		status := c.Response().StatusCode()
+		method := c.Method()
+		clientIP := c.IP()
 
-		if query != "" {
-			path = path + "?" + query
-		}
-
-		log.Printf("[GIN] %3d | %13v | %15s | %-7s %s",
+		log.Printf("[Fiber] %3d | %13v | %15s | %-7s %s",
 			status, latency, clientIP, method, path)
-	}
-}
 
-func CORS() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
-		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With, X-API-Key")
-		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE, PATCH")
-
-		if c.Request.Method == "OPTIONS" {
-			c.AbortWithStatus(204)
-			return
-		}
-
-		c.Next()
+		return err
 	}
 }

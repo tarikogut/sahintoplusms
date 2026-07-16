@@ -13,8 +13,8 @@ interface ForgotPasswordResponse {
 }
 
 export const authService = {
-  login: async (email: string, password: string): Promise<LoginResponse> => {
-    const response = await api.post('/auth/login', { email, password })
+  login: async (identifier: string, password: string): Promise<LoginResponse> => {
+    const response = await api.post('/auth/login', { identifier, password })
     const body = response.data
     return body.data || body
   },
@@ -70,6 +70,12 @@ export const authService = {
 
   disable2FA: async (code: string): Promise<{ message: string }> => {
     const response = await api.post('/auth/2fa/disable', { code })
+    const body = response.data
+    return body.data || body
+  },
+
+  actAs: async (userId: number): Promise<LoginResponse> => {
+    const response = await api.post('/auth/act-as', { user_id: userId })
     const body = response.data
     return body.data || body
   },

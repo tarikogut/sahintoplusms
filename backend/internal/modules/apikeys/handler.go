@@ -3,7 +3,7 @@ package apikeys
 import (
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 	"github.com/sahintoplusms/backend/internal/middleware"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
 )
@@ -16,82 +16,73 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) CreateAPIKey(c *gin.Context) {
+func (h *Handler) CreateAPIKey(c *fiber.Ctx) error {
 	var req CreateAPIKeyRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	accountID := middleware.GetUserID(c)
 	result, err := h.service.CreateAPIKey(accountID, req)
 	if err != nil {
-		response.InternalError(c, err.Error())
-		return
+		return response.InternalError(c, err.Error())
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) GetAPIKey(c *gin.Context) {
+func (h *Handler) GetAPIKey(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid API key ID")
-		return
+		return response.BadRequest(c, "invalid API key ID")
 	}
 
 	result, err := h.service.GetAPIKey(accountID, uint(id))
 	if err != nil {
-		response.NotFound(c, "API key not found")
-		return
+		return response.NotFound(c, "API key not found")
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) ListAPIKeys(c *gin.Context) {
+func (h *Handler) ListAPIKeys(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "20"))
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	perPage, _ := strconv.Atoi(c.Query("per_page", "20"))
 
 	keys, total, err := h.service.ListAPIKeys(accountID, page, perPage)
 	if err != nil {
-		response.InternalError(c, "failed to fetch API keys")
-		return
+		return response.InternalError(c, "failed to fetch API keys")
 	}
 
-	response.Paginated(c, keys, total, page, perPage)
+	return response.Paginated(c, keys, total, page, perPage)
 }
 
-func (h *Handler) ToggleAPIKey(c *gin.Context) {
+func (h *Handler) ToggleAPIKey(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid API key ID")
-		return
+		return response.BadRequest(c, "invalid API key ID")
 	}
 
 	if err := h.service.ToggleAPIKey(accountID, uint(id)); err != nil {
-		response.NotFound(c, "API key not found")
-		return
+		return response.NotFound(c, "API key not found")
 	}
 
-	response.SuccessWithMessage(c, "API key status toggled", nil)
+	return response.SuccessWithMessage(c, "API key status toggled", nil)
 }
 
-func (h *Handler) DeleteAPIKey(c *gin.Context) {
+func (h *Handler) DeleteAPIKey(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid API key ID")
-		return
+		return response.BadRequest(c, "invalid API key ID")
 	}
 
 	if err := h.service.DeleteAPIKey(accountID, uint(id)); err != nil {
-		response.NotFound(c, "API key not found")
-		return
+		return response.NotFound(c, "API key not found")
 	}
 
-	response.SuccessWithMessage(c, "API key deleted successfully", nil)
+	return response.SuccessWithMessage(c, "API key deleted successfully", nil)
 }

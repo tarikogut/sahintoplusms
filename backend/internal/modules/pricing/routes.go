@@ -1,22 +1,22 @@
 package pricing
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	pricingGroup := router.Group("/pricing")
 	pricingGroup.Use(authMiddleware)
 	{
-		pricingGroup.GET("/plans", handler.ListPlans)
-		pricingGroup.GET("/plans/:id", handler.GetPlan)
-		pricingGroup.POST("/plans", handler.CreatePlan)
-		pricingGroup.PUT("/plans/:id", handler.UpdatePlan)
-		pricingGroup.DELETE("/plans/:id", handler.DeletePlan)
+		pricingGroup.Get("/plans", handler.ListPlans)
+		pricingGroup.Get("/plans/:id", handler.GetPlan)
+		pricingGroup.Post("/plans", handler.CreatePlan)
+		pricingGroup.Put("/plans/:id", handler.UpdatePlan)
+		pricingGroup.Delete("/plans/:id", handler.DeletePlan)
 
-		pricingGroup.GET("/account", handler.GetAccountPricing)
-		pricingGroup.POST("/assign", handler.AssignPlan)
-		pricingGroup.DELETE("/accounts/:account_id/plans/:plan_id", handler.RemoveAccountPricing)
-		pricingGroup.GET("/accounts", handler.ListAccountPricings)
+		pricingGroup.Get("/account", handler.GetAccountPricing)
+		pricingGroup.Post("/assign", handler.AssignPlan)
+		pricingGroup.Delete("/accounts/:account_id/plans/:plan_id", handler.RemoveAccountPricing)
+		pricingGroup.Get("/accounts", handler.ListAccountPricings)
 	}
 }

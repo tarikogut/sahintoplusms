@@ -37,9 +37,20 @@ func (s *Service) CreateUser(req CreateUserRequest, callerAccount *models.Accoun
 		return nil, err
 	}
 
+	targetAccountID := callerAccount.ID
+	if req.AccountID != nil && *req.AccountID != 0 && callerAccount.AccountType == models.AccountTypeAnaBayi {
+		targetAccountID = *req.AccountID
+	}
+
+	username := req.Username
+	if username == "" {
+		username = req.Email
+	}
+
 	user := &models.User{
-		AccountID: callerAccount.ID,
+		AccountID: targetAccountID,
 		Email:     req.Email,
+		Username:  username,
 		Password:  string(hashedPassword),
 		FirstName: req.FirstName,
 		LastName:  req.LastName,
@@ -193,4 +204,8 @@ func (s *Service) UpdatePassword(id uint, newPassword string, callerAccount *mod
 	}
 
 	return s.repo.UpdatePassword(id, string(hashedPassword))
+}
+
+func (s *Service) GetAccountByID(id uint) (*models.Account, error) {
+	return s.repo.FindAccountByID(id)
 }

@@ -1,26 +1,23 @@
 package phonebook
 
-import (
-	"github.com/gin-gonic/gin"
-)
+import "github.com/gofiber/fiber/v2"
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	phonebookGroup := router.Group("/phonebook")
 	phonebookGroup.Use(authMiddleware)
-	{
-		phonebookGroup.POST("/contacts", handler.CreateContact)
-		phonebookGroup.GET("/contacts", handler.ListContacts)
-		phonebookGroup.GET("/contacts/search", handler.SearchContacts)
-		phonebookGroup.GET("/contacts/:id", handler.GetContact)
-		phonebookGroup.PUT("/contacts/:id", handler.UpdateContact)
-		phonebookGroup.DELETE("/contacts/:id", handler.DeleteContact)
-		phonebookGroup.POST("/import", handler.ImportContacts)
-		phonebookGroup.GET("/export", handler.ExportContacts)
 
-		phonebookGroup.POST("/groups", handler.CreateGroup)
-		phonebookGroup.GET("/groups", handler.ListGroups)
-		phonebookGroup.GET("/groups/:id", handler.GetGroup)
-		phonebookGroup.PUT("/groups/:id", handler.UpdateGroup)
-		phonebookGroup.DELETE("/groups/:id", handler.DeleteGroup)
-	}
+	phonebookGroup.Post("/contacts", handler.CreateContact)
+	phonebookGroup.Get("/contacts", handler.ListContacts)
+	phonebookGroup.Get("/contacts/search", handler.SearchContacts)
+	phonebookGroup.Get("/contacts/:id", handler.GetContact)
+	phonebookGroup.Put("/contacts/:id", handler.UpdateContact)
+	phonebookGroup.Delete("/contacts/:id", handler.DeleteContact)
+	phonebookGroup.Post("/import", handler.ImportContacts)
+	phonebookGroup.Get("/export", handler.ExportContacts)
+
+	phonebookGroup.Post("/groups", handler.CreateGroup)
+	phonebookGroup.Get("/groups", handler.ListGroups)
+	phonebookGroup.Get("/groups/:id", handler.GetGroup)
+	phonebookGroup.Put("/groups/:id", handler.UpdateGroup)
+	phonebookGroup.Delete("/groups/:id", handler.DeleteGroup)
 }

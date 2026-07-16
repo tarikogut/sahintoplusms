@@ -1,77 +1,63 @@
 package middleware
 
 import (
-	"net/http"
-
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 
 	"github.com/sahintoplusms/backend/internal/pkg/response"
 )
 
-func RequireRole(roles ...string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		userRole, exists := c.Get("role")
-		if !exists {
-			response.Error(c, http.StatusForbidden, "role not found in context")
-			c.Abort()
-			return
+func RequireRole(roles ...string) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		userRole := c.Locals("role")
+		if userRole == nil {
+			return response.Error(c, fiber.StatusForbidden, "role not found in context")
 		}
 
 		roleStr, ok := userRole.(string)
 		if !ok {
-			response.Error(c, http.StatusForbidden, "invalid role type")
-			c.Abort()
-			return
+			return response.Error(c, fiber.StatusForbidden, "invalid role type")
 		}
 
 		for _, allowedRole := range roles {
 			if roleStr == allowedRole {
-				c.Next()
-				return
+				return c.Next()
 			}
 		}
 
-		response.Error(c, http.StatusForbidden, "insufficient permissions")
-		c.Abort()
+		return response.Error(c, fiber.StatusForbidden, "insufficient permissions")
 	}
 }
 
-func RequireAccountType(types ...string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		accountType, exists := c.Get("account_type")
-		if !exists {
-			response.Error(c, http.StatusForbidden, "account type not found in context")
-			c.Abort()
-			return
+func RequireAccountType(types ...string) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		accountType := c.Locals("account_type")
+		if accountType == nil {
+			return response.Error(c, fiber.StatusForbidden, "account type not found in context")
 		}
 
 		typeStr, ok := accountType.(string)
 		if !ok {
-			response.Error(c, http.StatusForbidden, "invalid account type")
-			c.Abort()
-			return
+			return response.Error(c, fiber.StatusForbidden, "invalid account type")
 		}
 
 		for _, allowedType := range types {
 			if typeStr == allowedType {
-				c.Next()
-				return
+				return c.Next()
 			}
 		}
 
-		response.Error(c, http.StatusForbidden, "account type not authorized")
-		c.Abort()
+		return response.Error(c, fiber.StatusForbidden, "account type not authorized")
 	}
 }
 
-func RequireAdmin() gin.HandlerFunc {
+func RequireAdmin() fiber.Handler {
 	return RequireRole("ADMIN")
 }
 
-func RequireSuperAdmin() gin.HandlerFunc {
+func RequireSuperAdmin() fiber.Handler {
 	return RequireRole("SUPER_ADMIN")
 }
 
-func RoleMiddleware(allowedRoles ...string) gin.HandlerFunc {
+func RoleMiddleware(allowedRoles ...string) fiber.Handler {
 	return RequireRole(allowedRoles...)
 }

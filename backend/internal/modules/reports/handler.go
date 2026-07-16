@@ -3,7 +3,7 @@ package reports
 import (
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 	"github.com/sahintoplusms/backend/internal/middleware"
 	"github.com/sahintoplusms/backend/internal/models"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
@@ -17,29 +17,26 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) GetSMSReport(c *gin.Context) {
+func (h *Handler) GetSMSReport(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
 	var req SMSReportRequest
-	if err := c.ShouldBind(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
-	}
+	req.StartDate = c.Query("start_date")
+	req.EndDate = c.Query("end_date")
+	accountID, _ := strconv.ParseUint(c.Query("account_id"), 10, 32)
 
-	result, err := h.service.GetSMSReport(req.AccountID, req)
+	result, err := h.service.GetSMSReport(uint(accountID), req)
 	if err != nil {
-		response.InternalError(c, "failed to generate report")
-		return
+		return response.InternalError(c, "failed to generate report")
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) GetMySMSReport(c *gin.Context) {
+func (h *Handler) GetMySMSReport(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
 	req := SMSReportRequest{
 		StartDate: c.Query("start_date"),
@@ -47,96 +44,85 @@ func (h *Handler) GetMySMSReport(c *gin.Context) {
 	}
 
 	if req.StartDate == "" || req.EndDate == "" {
-		response.BadRequest(c, "start_date and end_date are required")
-		return
+		return response.BadRequest(c, "start_date and end_date are required")
 	}
 
 	result, err := h.service.GetSMSReport(accountID, req)
 	if err != nil {
-		response.InternalError(c, "failed to generate report")
-		return
+		return response.InternalError(c, "failed to generate report")
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) GetDeliveryReports(c *gin.Context) {
+func (h *Handler) GetDeliveryReports(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
 	var req DeliveryReportRequest
-	if err := c.ShouldBind(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
-	}
+	req.StartDate = c.Query("start_date")
+	req.EndDate = c.Query("end_date")
+	req.Status = c.Query("status")
+	req.Page, _ = strconv.Atoi(c.Query("page", "1"))
+	req.PerPage, _ = strconv.Atoi(c.Query("per_page", "20"))
 
 	result, total, err := h.service.GetDeliveryReports(0, req)
 	if err != nil {
-		response.InternalError(c, "failed to fetch delivery reports")
-		return
+		return response.InternalError(c, "failed to fetch delivery reports")
 	}
 
-	response.Paginated(c, result, total, req.Page, req.PerPage)
+	return response.Paginated(c, result, total, req.Page, req.PerPage)
 }
 
-func (h *Handler) GetBalanceReports(c *gin.Context) {
+func (h *Handler) GetBalanceReports(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
 	result, err := h.service.GetBalanceReports()
 	if err != nil {
-		response.InternalError(c, "failed to fetch balance reports")
-		return
+		return response.InternalError(c, "failed to fetch balance reports")
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) GetTransferReports(c *gin.Context) {
+func (h *Handler) GetTransferReports(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
 	var req TransferReportRequest
-	if err := c.ShouldBind(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
-	}
+	req.StartDate = c.Query("start_date")
+	req.EndDate = c.Query("end_date")
+	req.Page, _ = strconv.Atoi(c.Query("page", "1"))
+	req.PerPage, _ = strconv.Atoi(c.Query("per_page", "20"))
 
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "20"))
-	req.Page = page
-	req.PerPage = perPage
+	page := req.Page
+	perPage := req.PerPage
 
 	result, total, err := h.service.GetTransferReports(req)
 	if err != nil {
-		response.InternalError(c, "failed to fetch transfer reports")
-		return
+		return response.InternalError(c, "failed to fetch transfer reports")
 	}
 
-	response.Paginated(c, result, total, page, perPage)
+	return response.Paginated(c, result, total, page, perPage)
 }
 
-func (h *Handler) GetOverviewReport(c *gin.Context) {
+func (h *Handler) GetOverviewReport(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) {
-		response.Forbidden(c, "admin access required")
-		return
+		return response.Forbidden(c, "admin access required")
 	}
 
 	result, err := h.service.GetOverviewReport()
 	if err != nil {
-		response.InternalError(c, "failed to generate overview report")
-		return
+		return response.InternalError(c, "failed to generate overview report")
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }

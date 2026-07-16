@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { userService } from '@/services/users'
+import { accountService } from '@/services/accounts'
 import type { User } from '@/types'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { DataTable, type Column } from '@/components/shared/DataTable'
@@ -19,13 +20,15 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'
-import { Pencil, Trash2, UserPlus } from 'lucide-react'
+import { Pencil, Trash2, UserPlus, LogIn } from 'lucide-react'
+import { authService } from '@/services/auth'
+import { useAuthStore } from '@/store/auth-store'
+import { useNavigate } from 'react-router-dom'
 
 const roleOptions = [
-  { value: 'owner', label: 'Sahip' },
-  { value: 'admin', label: 'Yönetici' },
-  { value: 'operator', label: 'Operatör' },
-  { value: 'readonly', label: 'Salt Okunur' },
+  { value: 'ADMIN', label: 'Yönetici' },
+  { value: 'BAYI', label: 'Bayi' },
+  { value: 'MUSTERI', label: 'Müşteri' },
 ]
 
 const statusFilterOptions = [
@@ -35,17 +38,15 @@ const statusFilterOptions = [
 ]
 
 const roleBadgeMap: Record<string, 'default' | 'secondary' | 'destructive' | 'success' | 'warning'> = {
-  owner: 'default',
-  admin: 'secondary',
-  operator: 'success',
-  readonly: 'warning',
+  ADMIN: 'destructive',
+  BAYI: 'secondary',
+  MUSTERI: 'success',
 }
 
 const roleLabelMap: Record<string, string> = {
-  owner: 'Sahip',
-  admin: 'Yönetici',
-  operator: 'Operatör',
-  readonly: 'Salt Okunur',
+  ADMIN: 'Yönetici',
+  BAYI: 'Bayi',
+  MUSTERI: 'Müşteri',
 }
 
 interface UserFormData {
@@ -55,6 +56,8 @@ interface UserFormData {
   last_name: string
   phone: string
   role: string
+  username: string
+  account_id: number | null
 }
 
 const initialFormData: UserFormData = {
@@ -63,7 +66,9 @@ const initialFormData: UserFormData = {
   first_name: '',
   last_name: '',
   phone: '',
-  role: 'operator',
+  role: 'MUSTERI',
+  username: '',
+  account_id: null,
 }
 
 function formatDate(date: string | null) {
@@ -79,6 +84,8 @@ function formatDate(date: string | null) {
 
 export default function UsersPage() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const { actAs: storeActAs, user: currentUser } = useAuthStore()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
@@ -87,6 +94,13 @@ export default function UsersPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [formData, setFormData] = useState<UserFormData>(initialFormData)
+  const [accountSearch, setAccountSearch] = useState('')
+
+  const { data: accounts } = useQuery({
+    queryKey: ['accounts-search-users', accountSearch],
+    queryFn: () => accountService.list({ search: accountSearch, limit: 10 }),
+    enabled: accountSearch.length >= 2,
+  })
 
   const { data, isLoading } = useQuery({
     queryKey: ['users', search, statusFilter, page],
@@ -100,7 +114,7 @@ export default function UsersPage() {
   })
 
   const createMutation = useMutation({
-    mutationFn: (data: Partial<User> & { password?: string }) => userService.create(data),
+    mutationFn: (data: Partial<User> & { password?: string; username?: string; account_id?: number }) => userService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Kullanıcı başarıyla oluşturuldu')
@@ -134,6 +148,16 @@ export default function UsersPage() {
     onError: () => toast.error('Kullanıcı silinirken bir hata oluştu'),
   })
 
+  const actAsMutation = useMutation({
+    mutationFn: (userId: number) => authService.actAs(userId),
+    onSuccess: (data) => {
+      storeActAs(data.user, data.access_token)
+      toast.success(`${data.user.first_name} ${data.user.last_name} olarak giriş yapıldı`)
+      navigate('/dashboard')
+    },
+    onError: () => toast.error('Giriş yapılırken bir hata oluştu'),
+  })
+
   const handleOpenCreate = () => {
     setEditingUser(null)
     setFormData(initialFormData)
@@ -149,6 +173,8 @@ export default function UsersPage() {
       last_name: user.last_name,
       phone: user.phone,
       role: user.role,
+      username: (user as any).username || '',
+      account_id: user.account_id,
     })
     setDialogOpen(true)
   }
@@ -170,6 +196,8 @@ export default function UsersPage() {
         last_name: formData.last_name,
         phone: formData.phone,
         role: formData.role,
+        username: formData.username || formData.email,
+        account_id: formData.account_id || undefined,
       })
     }
   }
@@ -213,8 +241,22 @@ export default function UsersPage() {
       header: 'İşlemler',
       render: (item) => {
         const user = item as unknown as User
+        const canActAs = currentUser?.role === 'ADMIN' && user.id !== currentUser?.id
         return (
           <div className="flex items-center gap-1">
+            {canActAs && (
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Bu kullanıcı olarak giriş yap"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  actAsMutation.mutate(user.id)
+                }}
+              >
+                <LogIn className="h-4 w-4 text-purple-600" />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -305,6 +347,12 @@ export default function UsersPage() {
               />
             </div>
             <Input
+              label="Kullanıcı Adı"
+              value={formData.username}
+              onChange={(e) => updateField('username', e.target.value)}
+              placeholder="Boş bırakılırsa e-posta kullanılır"
+            />
+            <Input
               label="E-posta"
               type="email"
               value={formData.email}
@@ -330,6 +378,41 @@ export default function UsersPage() {
               value={formData.role}
               onChange={(e) => updateField('role', e.target.value)}
             />
+            {!editingUser && currentUser?.role === 'ADMIN' && (
+              <div>
+                <Input
+                  label="Hesap Ara"
+                  value={accountSearch}
+                  onChange={(e) => {
+                    setAccountSearch(e.target.value)
+                    setFormData((prev) => ({ ...prev, account_id: null }))
+                  }}
+                  placeholder="Şirket adı veya kodu ile arayın..."
+                />
+                {accounts && accounts.data.length > 0 && !formData.account_id && (
+                  <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border">
+                    {accounts.data.map((acc) => (
+                      <button
+                        key={acc.id}
+                        className="flex w-full items-center justify-between border-b p-3 text-left hover:bg-gray-50 last:border-0"
+                        onClick={() => {
+                          setFormData((prev) => ({ ...prev, account_id: acc.id }))
+                          setAccountSearch(acc.company_name)
+                        }}
+                      >
+                        <div>
+                          <p className="font-medium">{acc.company_name}</p>
+                          <p className="text-sm text-gray-500">{acc.company_code} • {acc.account_type}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {formData.account_id && (
+                  <p className="mt-1 text-sm text-green-600">Hesap seçildi</p>
+                )}
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>

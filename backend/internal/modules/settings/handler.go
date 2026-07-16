@@ -3,7 +3,7 @@ package settings
 import (
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 	"github.com/sahintoplusms/backend/internal/middleware"
 	"github.com/sahintoplusms/backend/internal/models"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
@@ -34,87 +34,76 @@ type UpdateSettingRequest struct {
 	IsActive    *bool  `json:"is_active"`
 }
 
-func (h *Handler) ListSettings(c *gin.Context) {
+func (h *Handler) ListSettings(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) {
-		response.Forbidden(c, "admin access required")
-		return
+		return response.Forbidden(c, "admin access required")
 	}
 
 	category := c.Query("category")
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "100"))
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	perPage, _ := strconv.Atoi(c.Query("per_page", "100"))
 
 	settings, total, err := h.repo.ListSettings(category, page, perPage)
 	if err != nil {
-		response.InternalError(c, "failed to fetch settings")
-		return
+		return response.InternalError(c, "failed to fetch settings")
 	}
 
-	response.Paginated(c, settings, total, page, perPage)
+	return response.Paginated(c, settings, total, page, perPage)
 }
 
-func (h *Handler) GetSetting(c *gin.Context) {
+func (h *Handler) GetSetting(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) {
-		response.Forbidden(c, "admin access required")
-		return
+		return response.Forbidden(c, "admin access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid setting ID")
-		return
+		return response.BadRequest(c, "invalid setting ID")
 	}
 
 	setting, err := h.repo.FindSettingByID(uint(id))
 	if err != nil {
-		response.NotFound(c, "setting not found")
-		return
+		return response.NotFound(c, "setting not found")
 	}
 
-	response.Success(c, setting)
+	return response.Success(c, setting)
 }
 
-func (h *Handler) GetSettingByKey(c *gin.Context) {
+func (h *Handler) GetSettingByKey(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) {
-		response.Forbidden(c, "admin access required")
-		return
+		return response.Forbidden(c, "admin access required")
 	}
 
-	key := c.Param("key")
+	key := c.Params("key")
 	if key == "" {
-		response.BadRequest(c, "key is required")
-		return
+		return response.BadRequest(c, "key is required")
 	}
 
 	setting, err := h.repo.FindSettingByKey(key)
 	if err != nil {
-		response.NotFound(c, "setting not found")
-		return
+		return response.NotFound(c, "setting not found")
 	}
 
-	response.Success(c, setting)
+	return response.Success(c, setting)
 }
 
-func (h *Handler) CreateSetting(c *gin.Context) {
+func (h *Handler) CreateSetting(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) {
-		response.Forbidden(c, "admin access required")
-		return
+		return response.Forbidden(c, "admin access required")
 	}
 
 	var req CreateSettingRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	existing, _ := h.repo.FindSettingByKey(req.Key)
 	if existing != nil {
-		response.Conflict(c, "setting with this key already exists")
-		return
+		return response.Conflict(c, "setting with this key already exists")
 	}
 
 	setting := models.Setting{
@@ -131,36 +120,31 @@ func (h *Handler) CreateSetting(c *gin.Context) {
 	}
 
 	if err := h.repo.CreateSetting(&setting); err != nil {
-		response.InternalError(c, "failed to create setting")
-		return
+		return response.InternalError(c, "failed to create setting")
 	}
 
-	response.Created(c, setting)
+	return response.Created(c, setting)
 }
 
-func (h *Handler) UpdateSetting(c *gin.Context) {
+func (h *Handler) UpdateSetting(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) {
-		response.Forbidden(c, "admin access required")
-		return
+		return response.Forbidden(c, "admin access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid setting ID")
-		return
+		return response.BadRequest(c, "invalid setting ID")
 	}
 
 	setting, err := h.repo.FindSettingByID(uint(id))
 	if err != nil {
-		response.NotFound(c, "setting not found")
-		return
+		return response.NotFound(c, "setting not found")
 	}
 
 	var req UpdateSettingRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	if req.Value != "" {
@@ -177,45 +161,39 @@ func (h *Handler) UpdateSetting(c *gin.Context) {
 	}
 
 	if err := h.repo.UpdateSetting(setting); err != nil {
-		response.InternalError(c, "failed to update setting")
-		return
+		return response.InternalError(c, "failed to update setting")
 	}
 
-	response.Success(c, setting)
+	return response.Success(c, setting)
 }
 
-func (h *Handler) DeleteSetting(c *gin.Context) {
+func (h *Handler) DeleteSetting(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) {
-		response.Forbidden(c, "admin access required")
-		return
+		return response.Forbidden(c, "admin access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid setting ID")
-		return
+		return response.BadRequest(c, "invalid setting ID")
 	}
 
 	if err := h.repo.DeleteSetting(uint(id)); err != nil {
-		response.InternalError(c, "failed to delete setting")
-		return
+		return response.InternalError(c, "failed to delete setting")
 	}
 
-	response.SuccessWithMessage(c, "setting deleted successfully", nil)
+	return response.SuccessWithMessage(c, "setting deleted successfully", nil)
 }
 
-func (h *Handler) GetSettingsByCategory(c *gin.Context) {
-	category := c.Param("category")
+func (h *Handler) GetSettingsByCategory(c *fiber.Ctx) error {
+	category := c.Params("category")
 	if category == "" {
-		response.BadRequest(c, "category is required")
-		return
+		return response.BadRequest(c, "category is required")
 	}
 
 	settings, err := h.repo.GetSettingsByCategory(category)
 	if err != nil {
-		response.InternalError(c, "failed to fetch settings")
-		return
+		return response.InternalError(c, "failed to fetch settings")
 	}
 
 	result := make(map[string]string)
@@ -223,5 +201,5 @@ func (h *Handler) GetSettingsByCategory(c *gin.Context) {
 		result[s.Key] = s.Value
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }

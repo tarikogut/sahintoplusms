@@ -3,7 +3,7 @@ package response
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
 type Response struct {
@@ -23,25 +23,16 @@ type PaginatedResponse struct {
 	TotalPages int         `json:"total_pages"`
 }
 
-func Success(c *gin.Context, data interface{}) {
-	c.JSON(http.StatusOK, Response{
+func Success(c *fiber.Ctx, data interface{}) error {
+	return c.Status(http.StatusOK).JSON(Response{
 		Success:    true,
 		Data:       data,
 		StatusCode: http.StatusOK,
 	})
 }
 
-func SuccessWithMessage(c *gin.Context, message string, data interface{}) {
-	c.JSON(http.StatusOK, Response{
-		Success:    true,
-		Message:    message,
-		Data:       data,
-		StatusCode: http.StatusOK,
-	})
-}
-
-func OK(c *gin.Context, message string, data interface{}) {
-	c.JSON(http.StatusOK, Response{
+func SuccessWithMessage(c *fiber.Ctx, message string, data interface{}) error {
+	return c.Status(http.StatusOK).JSON(Response{
 		Success:    true,
 		Message:    message,
 		Data:       data,
@@ -49,16 +40,25 @@ func OK(c *gin.Context, message string, data interface{}) {
 	})
 }
 
-func Created(c *gin.Context, data interface{}) {
-	c.JSON(http.StatusCreated, Response{
+func OK(c *fiber.Ctx, message string, data interface{}) error {
+	return c.Status(http.StatusOK).JSON(Response{
+		Success:    true,
+		Message:    message,
+		Data:       data,
+		StatusCode: http.StatusOK,
+	})
+}
+
+func Created(c *fiber.Ctx, data interface{}) error {
+	return c.Status(http.StatusCreated).JSON(Response{
 		Success:    true,
 		Data:       data,
 		StatusCode: http.StatusCreated,
 	})
 }
 
-func CreatedWithMessage(c *gin.Context, message string, data interface{}) {
-	c.JSON(http.StatusCreated, Response{
+func CreatedWithMessage(c *fiber.Ctx, message string, data interface{}) error {
+	return c.Status(http.StatusCreated).JSON(Response{
 		Success:    true,
 		Message:    message,
 		Data:       data,
@@ -66,81 +66,81 @@ func CreatedWithMessage(c *gin.Context, message string, data interface{}) {
 	})
 }
 
-func Error(c *gin.Context, statusCode int, message string) {
-	c.JSON(statusCode, Response{
+func Error(c *fiber.Ctx, statusCode int, message string) error {
+	return c.Status(statusCode).JSON(Response{
 		Success:    false,
 		Error:      message,
 		StatusCode: statusCode,
 	})
 }
 
-func BadRequest(c *gin.Context, message string) {
-	c.JSON(http.StatusBadRequest, Response{
+func BadRequest(c *fiber.Ctx, message string) error {
+	return c.Status(http.StatusBadRequest).JSON(Response{
 		Success:    false,
 		Error:      message,
 		StatusCode: http.StatusBadRequest,
 	})
 }
 
-func Unauthorized(c *gin.Context, message string) {
-	c.JSON(http.StatusUnauthorized, Response{
+func Unauthorized(c *fiber.Ctx, message string) error {
+	return c.Status(http.StatusUnauthorized).JSON(Response{
 		Success:    false,
 		Error:      message,
 		StatusCode: http.StatusUnauthorized,
 	})
 }
 
-func Forbidden(c *gin.Context, message string) {
-	c.JSON(http.StatusForbidden, Response{
+func Forbidden(c *fiber.Ctx, message string) error {
+	return c.Status(http.StatusForbidden).JSON(Response{
 		Success:    false,
 		Error:      message,
 		StatusCode: http.StatusForbidden,
 	})
 }
 
-func NotFound(c *gin.Context, message string) {
-	c.JSON(http.StatusNotFound, Response{
+func NotFound(c *fiber.Ctx, message string) error {
+	return c.Status(http.StatusNotFound).JSON(Response{
 		Success:    false,
 		Error:      message,
 		StatusCode: http.StatusNotFound,
 	})
 }
 
-func Conflict(c *gin.Context, message string) {
-	c.JSON(http.StatusConflict, Response{
+func Conflict(c *fiber.Ctx, message string) error {
+	return c.Status(http.StatusConflict).JSON(Response{
 		Success:    false,
 		Error:      message,
 		StatusCode: http.StatusConflict,
 	})
 }
 
-func InternalError(c *gin.Context, message string) {
-	c.JSON(http.StatusInternalServerError, Response{
+func InternalError(c *fiber.Ctx, message string) error {
+	return c.Status(http.StatusInternalServerError).JSON(Response{
 		Success:    false,
 		Error:      message,
 		StatusCode: http.StatusInternalServerError,
 	})
 }
 
-func InternalServerError(c *gin.Context, message string) {
-	InternalError(c, message)
+func InternalServerError(c *fiber.Ctx, message string) error {
+	return InternalError(c, message)
 }
 
-func TooManyRequests(c *gin.Context, message string) {
-	c.JSON(http.StatusTooManyRequests, Response{
+func TooManyRequests(c *fiber.Ctx, message string) error {
+	return c.Status(http.StatusTooManyRequests).JSON(Response{
 		Success:    false,
 		Error:      message,
 		StatusCode: http.StatusTooManyRequests,
 	})
 }
 
-func Paginated(c *gin.Context, data interface{}, total int64, page, perPage int) {
+func Paginated(c *fiber.Ctx, data interface{}, total int64, page, perPage int) error {
 	totalPages := int(total) / perPage
 	if int(total)%perPage > 0 {
 		totalPages++
 	}
 
-	c.JSON(http.StatusOK, PaginatedResponse{
+	return c.Status(http.StatusOK).JSON(PaginatedResponse{
 		Success:    true,
 		Data:       data,
 		Total:      total,

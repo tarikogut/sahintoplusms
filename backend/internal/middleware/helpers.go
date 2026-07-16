@@ -1,12 +1,12 @@
 package middleware
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func GetUserID(c *gin.Context) uint {
-	userID, exists := c.Get("user_id")
-	if !exists {
+func GetUserID(c *fiber.Ctx) uint {
+	userID := c.Locals("user_id")
+	if userID == nil {
 		return 0
 	}
 	id, ok := userID.(uint)
@@ -16,9 +16,9 @@ func GetUserID(c *gin.Context) uint {
 	return id
 }
 
-func GetUserRole(c *gin.Context) string {
-	role, exists := c.Get("role")
-	if !exists {
+func GetUserRole(c *fiber.Ctx) string {
+	role := c.Locals("role")
+	if role == nil {
 		return ""
 	}
 	r, ok := role.(string)
@@ -28,9 +28,9 @@ func GetUserRole(c *gin.Context) string {
 	return r
 }
 
-func GetAccountID(c *gin.Context) uint {
-	accountID, exists := c.Get("account_id")
-	if !exists {
+func GetAccountID(c *fiber.Ctx) uint {
+	accountID := c.Locals("account_id")
+	if accountID == nil {
 		return 0
 	}
 	id, ok := accountID.(uint)
@@ -40,9 +40,9 @@ func GetAccountID(c *gin.Context) uint {
 	return id
 }
 
-func GetAccountType(c *gin.Context) string {
-	accountType, exists := c.Get("account_type")
-	if !exists {
+func GetAccountType(c *fiber.Ctx) string {
+	accountType := c.Locals("account_type")
+	if accountType == nil {
 		return ""
 	}
 	t, ok := accountType.(string)
@@ -52,9 +52,9 @@ func GetAccountType(c *gin.Context) string {
 	return t
 }
 
-func GetEmail(c *gin.Context) string {
-	email, exists := c.Get("email")
-	if !exists {
+func GetEmail(c *fiber.Ctx) string {
+	email := c.Locals("email")
+	if email == nil {
 		return ""
 	}
 	e, ok := email.(string)

@@ -1,10 +1,9 @@
 package phonebook
 
 import (
-	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 	"github.com/sahintoplusms/backend/internal/middleware"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
 )
@@ -17,84 +16,75 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) CreateContact(c *gin.Context) {
+func (h *Handler) CreateContact(c *fiber.Ctx) error {
 	var req CreateContactRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	accountID := middleware.GetUserID(c)
 	result, err := h.service.CreateContact(accountID, req)
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) GetContact(c *gin.Context) {
+func (h *Handler) GetContact(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid contact ID")
-		return
+		return response.BadRequest(c, "invalid contact ID")
 	}
 
 	result, err := h.service.GetContact(accountID, uint(id))
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) UpdateContact(c *gin.Context) {
+func (h *Handler) UpdateContact(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid contact ID")
-		return
+		return response.BadRequest(c, "invalid contact ID")
 	}
 
 	var req UpdateContactRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	result, err := h.service.UpdateContact(accountID, uint(id), req)
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) DeleteContact(c *gin.Context) {
+func (h *Handler) DeleteContact(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid contact ID")
-		return
+		return response.BadRequest(c, "invalid contact ID")
 	}
 
 	if err := h.service.DeleteContact(accountID, uint(id)); err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.SuccessWithMessage(c, "contact deleted successfully", nil)
+	return response.SuccessWithMessage(c, "contact deleted successfully", nil)
 }
 
-func (h *Handler) ListContacts(c *gin.Context) {
+func (h *Handler) ListContacts(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
 
 	filter := ContactListFilter{
-		Search:   c.Query("search"),
+		Search: c.Query("search"),
 	}
 
 	if gid, err := strconv.ParseUint(c.Query("group_id"), 10, 32); err == nil {
@@ -106,68 +96,68 @@ func (h *Handler) ListContacts(c *gin.Context) {
 		filter.IsActive = &isActive
 	}
 
-	if page, err := strconv.Atoi(c.DefaultQuery("page", "1")); err == nil {
+	if page, err := strconv.Atoi(c.Query("page", "1")); err == nil {
 		filter.Page = page
 	}
-	if perPage, err := strconv.Atoi(c.DefaultQuery("per_page", "20")); err == nil {
+	if perPage, err := strconv.Atoi(c.Query("per_page", "20")); err == nil {
 		filter.PerPage = perPage
 	}
 
 	contacts, total, err := h.service.ListContacts(accountID, filter)
 	if err != nil {
-		response.InternalError(c, "failed to fetch contacts")
-		return
+		return response.InternalError(c, "failed to fetch contacts")
 	}
 
 	perPage := filter.PerPage
 	if perPage < 1 {
 		perPage = 20
 	}
-	response.Paginated(c, contacts, total, filter.Page, perPage)
+	return response.Paginated(c, contacts, total, filter.Page, perPage)
 }
 
-func (h *Handler) ImportContacts(c *gin.Context) {
-	file, _, err := c.Request.FormFile("file")
+func (h *Handler) ImportContacts(c *fiber.Ctx) error {
+	file, err := c.FormFile("file")
 	if err != nil {
-		response.BadRequest(c, "file is required")
-		return
+		return response.BadRequest(c, "file is required")
 	}
-	defer file.Close()
+
+	f, err := file.Open()
+	if err != nil {
+		return response.BadRequest(c, "failed to open uploaded file")
+	}
+	defer f.Close()
 
 	accountID := middleware.GetUserID(c)
-	count, err := h.service.ImportContacts(accountID, file, nil)
+	count, err := h.service.ImportContacts(accountID, f, nil)
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.CreatedWithMessage(c, "contacts imported successfully", gin.H{"imported_count": count})
+	return response.CreatedWithMessage(c, "contacts imported successfully", fiber.Map{"imported_count": count})
 }
 
-func (h *Handler) ExportContacts(c *gin.Context) {
+func (h *Handler) ExportContacts(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
 
 	csvData, err := h.service.ExportToCSV(accountID)
 	if err != nil {
-		response.InternalError(c, "failed to export contacts")
-		return
+		return response.InternalError(c, "failed to export contacts")
 	}
 
-	c.Header("Content-Type", "text/csv")
-	c.Header("Content-Disposition", "attachment;filename=contacts.csv")
-	c.String(http.StatusOK, csvData)
+	c.Set("Content-Type", "text/csv")
+	c.Set("Content-Disposition", "attachment;filename=contacts.csv")
+	return c.SendString(csvData)
 }
 
-func (h *Handler) SearchContacts(c *gin.Context) {
+func (h *Handler) SearchContacts(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
 	query := c.Query("q")
 	if query == "" {
-		response.BadRequest(c, "search query is required")
-		return
+		return response.BadRequest(c, "search query is required")
 	}
 
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "20"))
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	perPage, _ := strconv.Atoi(c.Query("per_page", "20"))
 
 	result, total, err := h.service.SearchContacts(accountID, SearchRequest{
 		Query:   query,
@@ -175,111 +165,100 @@ func (h *Handler) SearchContacts(c *gin.Context) {
 		PerPage: perPage,
 	})
 	if err != nil {
-		response.InternalError(c, "search failed")
-		return
+		return response.InternalError(c, "search failed")
 	}
 
-	response.Paginated(c, result, total, page, perPage)
+	return response.Paginated(c, result, total, page, perPage)
 }
 
-func (h *Handler) CreateGroup(c *gin.Context) {
+func (h *Handler) CreateGroup(c *fiber.Ctx) error {
 	var req CreateGroupRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	accountID := middleware.GetUserID(c)
 	result, err := h.service.CreateGroup(accountID, req)
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) GetGroup(c *gin.Context) {
+func (h *Handler) GetGroup(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid group ID")
-		return
+		return response.BadRequest(c, "invalid group ID")
 	}
 
 	result, err := h.service.GetGroup(accountID, uint(id))
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) UpdateGroup(c *gin.Context) {
+func (h *Handler) UpdateGroup(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid group ID")
-		return
+		return response.BadRequest(c, "invalid group ID")
 	}
 
 	var req UpdateGroupRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	result, err := h.service.UpdateGroup(accountID, uint(id), req)
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) DeleteGroup(c *gin.Context) {
+func (h *Handler) DeleteGroup(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid group ID")
-		return
+		return response.BadRequest(c, "invalid group ID")
 	}
 
 	if err := h.service.DeleteGroup(accountID, uint(id)); err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.SuccessWithMessage(c, "group deleted successfully", nil)
+	return response.SuccessWithMessage(c, "group deleted successfully", nil)
 }
 
-func (h *Handler) ListGroups(c *gin.Context) {
+func (h *Handler) ListGroups(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "20"))
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	perPage, _ := strconv.Atoi(c.Query("per_page", "20"))
 
 	groups, total, err := h.service.ListGroups(accountID, page, perPage)
 	if err != nil {
-		response.InternalError(c, "failed to fetch groups")
-		return
+		return response.InternalError(c, "failed to fetch groups")
 	}
 
-	response.Paginated(c, groups, total, page, perPage)
+	return response.Paginated(c, groups, total, page, perPage)
 }
 
-func handleError(c *gin.Context, err error) {
+func handleError(c *fiber.Ctx, err error) error {
 	switch err.Error() {
 	case "record not found":
-		response.NotFound(c, "record not found")
+		return response.NotFound(c, "record not found")
 	case "duplicate phone number":
-		response.Conflict(c, "a contact with this phone number already exists")
+		return response.Conflict(c, "a contact with this phone number already exists")
 	case "unsupported file format":
-		response.BadRequest(c, "unsupported file format")
+		return response.BadRequest(c, "unsupported file format")
 	case "batch has no recipients":
-		response.BadRequest(c, "no contacts found in file")
+		return response.BadRequest(c, "no contacts found in file")
 	default:
-		response.InternalError(c, err.Error())
+		return response.InternalError(c, err.Error())
 	}
 }

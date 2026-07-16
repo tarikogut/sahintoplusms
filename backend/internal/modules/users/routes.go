@@ -1,15 +1,13 @@
 package users
 
-import "github.com/gin-gonic/gin"
+import "github.com/gofiber/fiber/v2"
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler) {
+func RegisterRoutes(router fiber.Router, handler *Handler) {
 	users := router.Group("/users")
-	{
-		users.GET("", handler.ListUsers)
-		users.POST("", handler.CreateUser)
-		users.GET("/:id", handler.GetUser)
-		users.PUT("/:id", handler.UpdateUser)
-		users.DELETE("/:id", handler.DeleteUser)
-		users.PUT("/:id/role", handler.AssignRole)
-	}
+	users.Get("", handler.ListUsers)
+	users.Post("", handler.CreateUser)
+	users.Get("/:id", handler.GetUser)
+	users.Put("/:id", handler.UpdateUser)
+	users.Delete("/:id", handler.DeleteUser)
+	users.Put("/:id/role", handler.AssignRole)
 }

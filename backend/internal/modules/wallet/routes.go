@@ -1,13 +1,12 @@
 package wallet
 
-import "github.com/gin-gonic/gin"
+import "github.com/gofiber/fiber/v2"
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler) {
+func RegisterRoutes(router fiber.Router, handler *Handler) {
 	wallet := router.Group("/wallet")
-	{
-		wallet.GET("", handler.GetBalance)
-		wallet.POST("/transfer", handler.TransferCredits)
-		wallet.GET("/transactions", handler.ListTransactions)
-		wallet.GET("/transactions/:id", handler.GetTransaction)
-	}
+	wallet.Get("", handler.GetBalance)
+	wallet.Post("/transfer", handler.TransferCredits)
+	wallet.Post("/topup", handler.TopUpCredits)
+	wallet.Get("/transactions", handler.ListTransactions)
+	wallet.Get("/transactions/:id", handler.GetTransaction)
 }

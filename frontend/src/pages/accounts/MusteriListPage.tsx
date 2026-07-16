@@ -203,7 +203,7 @@ export default function MusteriListPage() {
       <PageHeader
         title="Müşteriler"
         description="Müşteri hesaplarını yönetin"
-        action={{ label: 'Yeni Bayi', onClick: handleOpenCreate }}
+        action={{ label: 'Yeni Müşteri', onClick: handleOpenCreate }}
       />
 
       <div className="flex items-center gap-4">

@@ -82,3 +82,12 @@ func (r *Repository) Delete(id uint) error {
 func (r *Repository) UpdatePassword(id uint, hashedPassword string) error {
 	return r.db.Model(&models.User{}).Where("id = ?", id).Update("password", hashedPassword).Error
 }
+
+func (r *Repository) FindAccountByID(id uint) (*models.Account, error) {
+	var account models.Account
+	err := r.db.First(&account, id).Error
+	if err != nil {
+		return nil, err
+	}
+	return &account, nil
+}

@@ -1,18 +1,18 @@
 package notifications
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	notificationsGroup := router.Group("/notifications")
 	notificationsGroup.Use(authMiddleware)
 	{
-		notificationsGroup.GET("", handler.ListNotifications)
-		notificationsGroup.GET("/unread-count", handler.GetUnreadCount)
-		notificationsGroup.GET("/:id", handler.GetNotification)
-		notificationsGroup.POST("/:id/read", handler.MarkAsRead)
-		notificationsGroup.POST("/read-all", handler.MarkAllAsRead)
-		notificationsGroup.DELETE("/:id", handler.DeleteNotification)
+		notificationsGroup.Get("", handler.ListNotifications)
+		notificationsGroup.Get("/unread-count", handler.GetUnreadCount)
+		notificationsGroup.Get("/:id", handler.GetNotification)
+		notificationsGroup.Post("/:id/read", handler.MarkAsRead)
+		notificationsGroup.Post("/read-all", handler.MarkAllAsRead)
+		notificationsGroup.Delete("/:id", handler.DeleteNotification)
 	}
 }

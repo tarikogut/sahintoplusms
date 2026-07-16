@@ -3,76 +3,74 @@ package middleware
 import (
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
+	"gorm.io/gorm"
 
 	"github.com/sahintoplusms/backend/internal/config"
+	"github.com/sahintoplusms/backend/internal/models"
 	"github.com/sahintoplusms/backend/internal/modules/auth"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
 )
 
-func AuthMiddleware(cfg *config.Config) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		authHeader := c.GetHeader("Authorization")
+func AuthMiddleware(cfg *config.Config, db *gorm.DB) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		authHeader := c.Get("Authorization")
 		if authHeader == "" {
-			response.Unauthorized(c, "authorization header required")
-			c.Abort()
-			return
+			return response.Unauthorized(c, "authorization header required")
 		}
 
 		parts := strings.SplitN(authHeader, " ", 2)
 		if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
-			response.Unauthorized(c, "invalid authorization header format")
-			c.Abort()
-			return
+			return response.Unauthorized(c, "invalid authorization header format")
 		}
 
 		tokenString := parts[1]
 
 		claims, err := auth.ValidateAccessToken(tokenString, cfg.JWTSecret)
 		if err != nil {
-			response.Unauthorized(c, "invalid or expired access token")
-			c.Abort()
-			return
+			return response.Unauthorized(c, "invalid or expired access token")
 		}
 
-		c.Set("user_id", claims.UserID)
-		c.Set("account_id", claims.AccountID)
-		c.Set("account_type", claims.AccountType)
-		c.Set("role", claims.Role)
-		c.Set("email", claims.Email)
+		c.Locals("user_id", claims.UserID)
+		c.Locals("account_id", claims.AccountID)
+		c.Locals("account_type", claims.AccountType)
+		c.Locals("role", claims.Role)
+		c.Locals("email", claims.Email)
 
-		c.Next()
+		var account models.Account
+		if err := db.First(&account, claims.AccountID).Error; err == nil {
+			c.Locals("account", &account)
+		}
+
+		return c.Next()
 	}
 }
 
-func OptionalAuthMiddleware(cfg *config.Config) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		authHeader := c.GetHeader("Authorization")
+func OptionalAuthMiddleware(cfg *config.Config) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		authHeader := c.Get("Authorization")
 		if authHeader == "" {
-			c.Next()
-			return
+			return c.Next()
 		}
 
 		parts := strings.SplitN(authHeader, " ", 2)
 		if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
-			c.Next()
-			return
+			return c.Next()
 		}
 
 		tokenString := parts[1]
 
 		claims, err := auth.ValidateAccessToken(tokenString, cfg.JWTSecret)
 		if err != nil {
-			c.Next()
-			return
+			return c.Next()
 		}
 
-		c.Set("user_id", claims.UserID)
-		c.Set("account_id", claims.AccountID)
-		c.Set("account_type", claims.AccountType)
-		c.Set("role", claims.Role)
-		c.Set("email", claims.Email)
+		c.Locals("user_id", claims.UserID)
+		c.Locals("account_id", claims.AccountID)
+		c.Locals("account_type", claims.AccountType)
+		c.Locals("role", claims.Role)
+		c.Locals("email", claims.Email)
 
-		c.Next()
+		return c.Next()
 	}
 }

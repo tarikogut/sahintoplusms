@@ -13,6 +13,13 @@ type TransferRequest struct {
 	Description string              `json:"description"`
 }
 
+type TopUpRequest struct {
+	AccountID  uint              `json:"account_id" binding:"required"`
+	CreditType models.CreditType `json:"credit_type" binding:"required"`
+	Amount     float64           `json:"amount" binding:"required,gt=0"`
+	Description string           `json:"description"`
+}
+
 type WalletResponse struct {
 	ID           uint    `json:"id"`
 	AccountID    uint    `json:"account_id"`

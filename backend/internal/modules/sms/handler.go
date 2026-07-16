@@ -3,7 +3,7 @@ package sms
 import (
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 	"github.com/sahintoplusms/backend/internal/middleware"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
 )
@@ -16,89 +16,89 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) SendSMS(c *gin.Context) {
+func (h *Handler) SendSMS(c *fiber.Ctx) error {
 	var req SendSMSRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	accountID := middleware.GetUserID(c)
 	result, err := h.service.SendSingleSMS(accountID, req)
 	if err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) SendBulkSMS(c *gin.Context) {
+func (h *Handler) SendBulkSMS(c *fiber.Ctx) error {
 	var req BulkSMSRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	accountID := middleware.GetUserID(c)
 	result, err := h.service.SendBulkSMS(accountID, req)
 	if err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) UploadCSV(c *gin.Context) {
-	file, _, err := c.Request.FormFile("file")
+func (h *Handler) UploadCSV(c *fiber.Ctx) error {
+	file, err := c.FormFile("file")
 	if err != nil {
-		response.BadRequest(c, "file is required")
-		return
+		return response.BadRequest(c, "file is required")
 	}
-	defer file.Close()
 
-	senderID := c.PostForm("sender_id")
+	f, err := file.Open()
+	if err != nil {
+		return response.BadRequest(c, "failed to open uploaded file")
+	}
+	defer f.Close()
+
+	senderID := c.FormValue("sender_id")
 	if senderID == "" {
-		response.BadRequest(c, "sender_id is required")
-		return
+		return response.BadRequest(c, "sender_id is required")
 	}
 
 	accountID := middleware.GetUserID(c)
-	result, err := h.service.SendFromCSV(accountID, senderID, file)
+	result, err := h.service.SendFromCSV(accountID, senderID, f)
 	if err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) UploadExcel(c *gin.Context) {
-	file, _, err := c.Request.FormFile("file")
+func (h *Handler) UploadExcel(c *fiber.Ctx) error {
+	file, err := c.FormFile("file")
 	if err != nil {
-		response.BadRequest(c, "file is required")
-		return
+		return response.BadRequest(c, "file is required")
 	}
-	defer file.Close()
 
-	senderID := c.PostForm("sender_id")
+	f, err := file.Open()
+	if err != nil {
+		return response.BadRequest(c, "failed to open uploaded file")
+	}
+	defer f.Close()
+
+	senderID := c.FormValue("sender_id")
 	if senderID == "" {
-		response.BadRequest(c, "sender_id is required")
-		return
+		return response.BadRequest(c, "sender_id is required")
 	}
 
 	accountID := middleware.GetUserID(c)
-	result, err := h.service.SendFromExcel(accountID, senderID, file)
+	result, err := h.service.SendFromExcel(accountID, senderID, f)
 	if err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) ListMessages(c *gin.Context) {
+func (h *Handler) ListMessages(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
 
 	filter := MessageListFilter{
@@ -108,194 +108,175 @@ func (h *Handler) ListMessages(c *gin.Context) {
 		Recipient: c.Query("recipient"),
 	}
 
-	if page, err := strconv.Atoi(c.DefaultQuery("page", "1")); err == nil {
+	if page, err := strconv.Atoi(c.Query("page", "1")); err == nil {
 		filter.Page = page
 	}
-	if perPage, err := strconv.Atoi(c.DefaultQuery("per_page", "20")); err == nil {
+	if perPage, err := strconv.Atoi(c.Query("per_page", "20")); err == nil {
 		filter.PerPage = perPage
 	}
 
 	messages, total, err := h.service.GetMessages(accountID, filter)
 	if err != nil {
-		response.InternalError(c, "failed to fetch messages")
-		return
+		return response.InternalError(c, "failed to fetch messages")
 	}
 
 	perPage := filter.PerPage
 	if perPage < 1 {
 		perPage = 20
 	}
-	response.Paginated(c, messages, total, filter.Page, perPage)
+	return response.Paginated(c, messages, total, filter.Page, perPage)
 }
 
-func (h *Handler) GetMessageByID(c *gin.Context) {
+func (h *Handler) GetMessageByID(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	messageID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	messageID, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid message ID")
-		return
+		return response.BadRequest(c, "invalid message ID")
 	}
 
 	result, err := h.service.GetMessageByID(accountID, uint(messageID))
 	if err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) RetryMessage(c *gin.Context) {
+func (h *Handler) RetryMessage(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	messageID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	messageID, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid message ID")
-		return
+		return response.BadRequest(c, "invalid message ID")
 	}
 
 	if err := h.service.RetryFailed(accountID, uint(messageID)); err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.SuccessWithMessage(c, "message queued for retry", nil)
+	return response.SuccessWithMessage(c, "message queued for retry", nil)
 }
 
-func (h *Handler) CancelScheduled(c *gin.Context) {
+func (h *Handler) CancelScheduled(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	messageID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	messageID, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid message ID")
-		return
+		return response.BadRequest(c, "invalid message ID")
 	}
 
 	if err := h.service.CancelScheduled(accountID, uint(messageID)); err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.SuccessWithMessage(c, "scheduled message cancelled", nil)
+	return response.SuccessWithMessage(c, "scheduled message cancelled", nil)
 }
 
-func (h *Handler) EstimateSMS(c *gin.Context) {
+func (h *Handler) EstimateSMS(c *fiber.Ctx) error {
 	var req SMSEstimateRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	result, err := h.service.EstimateSMS(req)
 	if err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) GetStats(c *gin.Context) {
+func (h *Handler) GetStats(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
 
 	stats, err := h.service.GetStats(accountID)
 	if err != nil {
-		response.InternalError(c, "failed to fetch stats")
-		return
+		return response.InternalError(c, "failed to fetch stats")
 	}
 
-	response.Success(c, stats)
+	return response.Success(c, stats)
 }
 
-func (h *Handler) GetDailyStats(c *gin.Context) {
+func (h *Handler) GetDailyStats(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
 	date := c.Query("date")
 	if date == "" {
-		response.BadRequest(c, "date parameter is required")
-		return
+		return response.BadRequest(c, "date parameter is required")
 	}
 
 	stats, cost, err := h.service.GetDailyStats(accountID, date)
 	if err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.Success(c, gin.H{"stats": stats, "total_cost": cost})
+	return response.Success(c, fiber.Map{"stats": stats, "total_cost": cost})
 }
 
-func (h *Handler) GetMonthlyStats(c *gin.Context) {
+func (h *Handler) GetMonthlyStats(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
 	year, err := strconv.Atoi(c.Query("year"))
 	if err != nil {
-		response.BadRequest(c, "invalid year")
-		return
+		return response.BadRequest(c, "invalid year")
 	}
 	month, err := strconv.Atoi(c.Query("month"))
 	if err != nil {
-		response.BadRequest(c, "invalid month")
-		return
+		return response.BadRequest(c, "invalid month")
 	}
 
 	stats, err := h.service.GetMonthlyStats(accountID, year, month)
 	if err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.Success(c, stats)
+	return response.Success(c, stats)
 }
 
-func (h *Handler) ListBatches(c *gin.Context) {
+func (h *Handler) ListBatches(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "20"))
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	perPage, _ := strconv.Atoi(c.Query("per_page", "20"))
 
 	batches, total, err := h.service.GetBatches(accountID, page, perPage)
 	if err != nil {
-		response.InternalError(c, "failed to fetch batches")
-		return
+		return response.InternalError(c, "failed to fetch batches")
 	}
 
-	response.Paginated(c, batches, total, page, perPage)
+	return response.Paginated(c, batches, total, page, perPage)
 }
 
-func handleServiceError(c *gin.Context, err error) {
+func handleServiceError(c *fiber.Ctx, err error) error {
 	switch err.Error() {
 	case "record not found":
-		response.NotFound(c, "record not found")
+		return response.NotFound(c, "record not found")
 	case "invalid sender ID":
-		response.BadRequest(c, "invalid or unauthorized sender ID")
+		return response.BadRequest(c, "invalid or unauthorized sender ID")
 	case "insufficient balance":
-		response.BadRequest(c, "insufficient wallet balance")
+		return response.BadRequest(c, "insufficient wallet balance")
 	case "route not found":
-		response.BadRequest(c, "no route found for this phone number")
+		return response.BadRequest(c, "no route found for this phone number")
 	case "batch has no recipients":
-		response.BadRequest(c, "batch must have at least one recipient")
+		return response.BadRequest(c, "batch must have at least one recipient")
 	case "message cannot be cancelled":
-		response.BadRequest(c, "message cannot be cancelled in its current state")
+		return response.BadRequest(c, "message cannot be cancelled in its current state")
 	case "message not found or cannot be cancelled":
-		response.NotFound(c, "message not found or cannot be cancelled")
+		return response.NotFound(c, "message not found or cannot be cancelled")
 	default:
 		if err != nil {
-			response.InternalError(c, err.Error())
-		} else {
-			response.InternalError(c, "internal server error")
+			return response.InternalError(c, err.Error())
 		}
+		return response.InternalError(c, "internal server error")
 	}
 }
 
-func (h *Handler) GetDeliveryReports(c *gin.Context) {
+func (h *Handler) GetDeliveryReports(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	messageID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	messageID, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid message ID")
-		return
+		return response.BadRequest(c, "invalid message ID")
 	}
 
 	result, err := h.service.GetDeliveryReports(accountID, uint(messageID))
 	if err != nil {
-		handleServiceError(c, err)
-		return
+		return handleServiceError(c, err)
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }

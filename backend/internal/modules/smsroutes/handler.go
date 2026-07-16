@@ -3,7 +3,7 @@ package smsroutes
 import (
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 	"github.com/sahintoplusms/backend/internal/middleware"
 	"github.com/sahintoplusms/backend/internal/models"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
@@ -17,115 +17,102 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) CreateRoute(c *gin.Context) {
+func (h *Handler) CreateRoute(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
 	var req CreateRouteRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	result, err := h.service.CreateRoute(req)
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) GetRoute(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+func (h *Handler) GetRoute(c *fiber.Ctx) error {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid route ID")
-		return
+		return response.BadRequest(c, "invalid route ID")
 	}
 
 	result, err := h.service.GetRoute(uint(id))
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) UpdateRoute(c *gin.Context) {
+func (h *Handler) UpdateRoute(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid route ID")
-		return
+		return response.BadRequest(c, "invalid route ID")
 	}
 
 	var req UpdateRouteRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	result, err := h.service.UpdateRoute(uint(id), req)
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) DeleteRoute(c *gin.Context) {
+func (h *Handler) DeleteRoute(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid route ID")
-		return
+		return response.BadRequest(c, "invalid route ID")
 	}
 
 	if err := h.service.DeleteRoute(uint(id)); err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.SuccessWithMessage(c, "route deleted successfully", nil)
+	return response.SuccessWithMessage(c, "route deleted successfully", nil)
 }
 
-func (h *Handler) ListRoutes(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "20"))
+func (h *Handler) ListRoutes(c *fiber.Ctx) error {
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	perPage, _ := strconv.Atoi(c.Query("per_page", "20"))
 
 	routes, total, err := h.service.ListRoutes(page, perPage)
 	if err != nil {
-		response.InternalError(c, "failed to fetch routes")
-		return
+		return response.InternalError(c, "failed to fetch routes")
 	}
 
-	response.Paginated(c, routes, total, page, perPage)
+	return response.Paginated(c, routes, total, page, perPage)
 }
 
-func handleError(c *gin.Context, err error) {
+func handleError(c *fiber.Ctx, err error) error {
 	switch err.Error() {
 	case "record not found":
-		response.NotFound(c, "route not found")
+		return response.NotFound(c, "route not found")
 	case "provider not found":
-		response.NotFound(c, "provider not found")
+		return response.NotFound(c, "provider not found")
 	case "invalid input":
-		response.BadRequest(c, "invalid input")
+		return response.BadRequest(c, "invalid input")
 	default:
-		response.InternalError(c, err.Error())
+		return response.InternalError(c, err.Error())
 	}
 }

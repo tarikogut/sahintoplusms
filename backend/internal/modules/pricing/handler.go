@@ -3,7 +3,7 @@ package pricing
 import (
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 	"github.com/sahintoplusms/backend/internal/middleware"
 	"github.com/sahintoplusms/backend/internal/models"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
@@ -17,182 +17,161 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) CreatePlan(c *gin.Context) {
+func (h *Handler) CreatePlan(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
 	var req CreatePricingPlanRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	result, err := h.service.CreatePlan(req)
 	if err != nil {
-		response.InternalError(c, err.Error())
-		return
+		return response.InternalError(c, err.Error())
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) GetPlan(c *gin.Context) {
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+func (h *Handler) GetPlan(c *fiber.Ctx) error {
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid plan ID")
-		return
+		return response.BadRequest(c, "invalid plan ID")
 	}
 
 	result, err := h.service.GetPlan(uint(id))
 	if err != nil {
-		response.NotFound(c, "plan not found")
-		return
+		return response.NotFound(c, "plan not found")
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) UpdatePlan(c *gin.Context) {
+func (h *Handler) UpdatePlan(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid plan ID")
-		return
+		return response.BadRequest(c, "invalid plan ID")
 	}
 
 	var req UpdatePricingPlanRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	result, err := h.service.UpdatePlan(uint(id), req)
 	if err != nil {
-		response.NotFound(c, "plan not found")
-		return
+		return response.NotFound(c, "plan not found")
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) DeletePlan(c *gin.Context) {
+func (h *Handler) DeletePlan(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid plan ID")
-		return
+		return response.BadRequest(c, "invalid plan ID")
 	}
 
 	if err := h.service.DeletePlan(uint(id)); err != nil {
-		response.NotFound(c, "plan not found")
-		return
+		return response.NotFound(c, "plan not found")
 	}
 
-	response.SuccessWithMessage(c, "plan deleted successfully", nil)
+	return response.SuccessWithMessage(c, "plan deleted successfully", nil)
 }
 
-func (h *Handler) ListPlans(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "20"))
+func (h *Handler) ListPlans(c *fiber.Ctx) error {
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	perPage, _ := strconv.Atoi(c.Query("per_page", "20"))
 
 	plans, total, err := h.service.ListPlans(page, perPage)
 	if err != nil {
-		response.InternalError(c, "failed to fetch plans")
-		return
+		return response.InternalError(c, "failed to fetch plans")
 	}
 
-	response.Paginated(c, plans, total, page, perPage)
+	return response.Paginated(c, plans, total, page, perPage)
 }
 
-func (h *Handler) AssignPlan(c *gin.Context) {
+func (h *Handler) AssignPlan(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
 	var req AssignPlanRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	result, err := h.service.AssignPlan(req)
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) GetAccountPricing(c *gin.Context) {
+func (h *Handler) GetAccountPricing(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
 
 	result, err := h.service.GetAccountPricing(accountID)
 	if err != nil {
-		response.NotFound(c, "no pricing assigned")
-		return
+		return response.NotFound(c, "no pricing assigned")
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) RemoveAccountPricing(c *gin.Context) {
+func (h *Handler) RemoveAccountPricing(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	accountID, _ := strconv.ParseUint(c.Param("account_id"), 10, 32)
-	planID, _ := strconv.ParseUint(c.Param("plan_id"), 10, 32)
+	accountID, _ := strconv.ParseUint(c.Params("account_id"), 10, 32)
+	planID, _ := strconv.ParseUint(c.Params("plan_id"), 10, 32)
 
 	if err := h.service.RemoveAccountPricing(uint(accountID), uint(planID)); err != nil {
-		response.NotFound(c, "pricing not found")
-		return
+		return response.NotFound(c, "pricing not found")
 	}
 
-	response.SuccessWithMessage(c, "pricing removed successfully", nil)
+	return response.SuccessWithMessage(c, "pricing removed successfully", nil)
 }
 
-func (h *Handler) ListAccountPricings(c *gin.Context) {
+func (h *Handler) ListAccountPricings(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "20"))
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	perPage, _ := strconv.Atoi(c.Query("per_page", "20"))
 
 	pricings, total, err := h.service.ListAccountPricings(page, perPage)
 	if err != nil {
-		response.InternalError(c, "failed to fetch account pricings")
-		return
+		return response.InternalError(c, "failed to fetch account pricings")
 	}
 
-	response.Paginated(c, pricings, total, page, perPage)
+	return response.Paginated(c, pricings, total, page, perPage)
 }
 
-func handleError(c *gin.Context, err error) {
+func handleError(c *fiber.Ctx, err error) error {
 	switch err.Error() {
 	case "record not found":
-		response.NotFound(c, "not found")
+		return response.NotFound(c, "not found")
 	default:
-		response.InternalError(c, err.Error())
+		return response.InternalError(c, err.Error())
 	}
 }

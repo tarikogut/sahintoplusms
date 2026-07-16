@@ -1,18 +1,18 @@
 package reports
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	reportsGroup := router.Group("/reports")
 	reportsGroup.Use(authMiddleware)
 	{
-		reportsGroup.GET("/sms", handler.GetSMSReport)
-		reportsGroup.GET("/sms/my", handler.GetMySMSReport)
-		reportsGroup.GET("/delivery", handler.GetDeliveryReports)
-		reportsGroup.GET("/balance", handler.GetBalanceReports)
-		reportsGroup.GET("/transfers", handler.GetTransferReports)
-		reportsGroup.GET("/overview", handler.GetOverviewReport)
+		reportsGroup.Get("/sms", handler.GetSMSReport)
+		reportsGroup.Get("/sms/my", handler.GetMySMSReport)
+		reportsGroup.Get("/delivery", handler.GetDeliveryReports)
+		reportsGroup.Get("/balance", handler.GetBalanceReports)
+		reportsGroup.Get("/transfers", handler.GetTransferReports)
+		reportsGroup.Get("/overview", handler.GetOverviewReport)
 	}
 }

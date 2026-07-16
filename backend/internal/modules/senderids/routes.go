@@ -1,18 +1,18 @@
 package senderids
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 )
 
-func RegisterRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+func RegisterRoutes(router fiber.Router, handler *Handler, authMiddleware fiber.Handler) {
 	senderIDsGroup := router.Group("/sender-ids")
 	senderIDsGroup.Use(authMiddleware)
 	{
-		senderIDsGroup.POST("", handler.CreateSenderID)
-		senderIDsGroup.GET("", handler.ListSenderIDs)
-		senderIDsGroup.GET("/all", handler.ListAllSenderIDs)
-		senderIDsGroup.GET("/:id", handler.GetSenderID)
-		senderIDsGroup.POST("/:id/approve", handler.ApproveSenderID)
-		senderIDsGroup.DELETE("/:id", handler.DeleteSenderID)
+		senderIDsGroup.Post("", handler.CreateSenderID)
+		senderIDsGroup.Get("", handler.ListSenderIDs)
+		senderIDsGroup.Get("/all", handler.ListAllSenderIDs)
+		senderIDsGroup.Get("/:id", handler.GetSenderID)
+		senderIDsGroup.Post("/:id/approve", handler.ApproveSenderID)
+		senderIDsGroup.Delete("/:id", handler.DeleteSenderID)
 	}
 }

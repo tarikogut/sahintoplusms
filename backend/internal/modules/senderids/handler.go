@@ -3,7 +3,7 @@ package senderids
 import (
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
 	"github.com/sahintoplusms/backend/internal/middleware"
 	"github.com/sahintoplusms/backend/internal/models"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
@@ -17,125 +17,112 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) CreateSenderID(c *gin.Context) {
+func (h *Handler) CreateSenderID(c *fiber.Ctx) error {
 	var req CreateSenderIDRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	accountID := middleware.GetUserID(c)
 	result, err := h.service.CreateSenderID(accountID, req)
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Created(c, result)
+	return response.Created(c, result)
 }
 
-func (h *Handler) GetSenderID(c *gin.Context) {
+func (h *Handler) GetSenderID(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid sender ID")
-		return
+		return response.BadRequest(c, "invalid sender ID")
 	}
 
 	result, err := h.service.GetSenderID(accountID, uint(id))
 	if err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.Success(c, result)
+	return response.Success(c, result)
 }
 
-func (h *Handler) ListSenderIDs(c *gin.Context) {
+func (h *Handler) ListSenderIDs(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "20"))
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	perPage, _ := strconv.Atoi(c.Query("per_page", "20"))
 
 	senderIDs, total, err := h.service.ListSenderIDs(accountID, page, perPage)
 	if err != nil {
-		response.InternalError(c, "failed to fetch sender IDs")
-		return
+		return response.InternalError(c, "failed to fetch sender IDs")
 	}
 
-	response.Paginated(c, senderIDs, total, page, perPage)
+	return response.Paginated(c, senderIDs, total, page, perPage)
 }
 
-func (h *Handler) ListAllSenderIDs(c *gin.Context) {
+func (h *Handler) ListAllSenderIDs(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "20"))
+	page, _ := strconv.Atoi(c.Query("page", "1"))
+	perPage, _ := strconv.Atoi(c.Query("per_page", "20"))
 
 	senderIDs, total, err := h.service.ListAllSenderIDs(page, perPage)
 	if err != nil {
-		response.InternalError(c, "failed to fetch sender IDs")
-		return
+		return response.InternalError(c, "failed to fetch sender IDs")
 	}
 
-	response.Paginated(c, senderIDs, total, page, perPage)
+	return response.Paginated(c, senderIDs, total, page, perPage)
 }
 
-func (h *Handler) ApproveSenderID(c *gin.Context) {
+func (h *Handler) ApproveSenderID(c *fiber.Ctx) error {
 	role := middleware.GetUserRole(c)
 	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		response.Forbidden(c, "admin or anabAYI access required")
-		return
+		return response.Forbidden(c, "admin or anabAYI access required")
 	}
 
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid sender ID")
-		return
+		return response.BadRequest(c, "invalid sender ID")
 	}
 
 	var req ApproveRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, err.Error())
-		return
+	if err := c.BodyParser(&req); err != nil {
+		return response.BadRequest(c, err.Error())
 	}
 
 	if err := h.service.ApproveSenderID(uint(id), req); err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.SuccessWithMessage(c, "sender ID updated successfully", nil)
+	return response.SuccessWithMessage(c, "sender ID updated successfully", nil)
 }
 
-func (h *Handler) DeleteSenderID(c *gin.Context) {
+func (h *Handler) DeleteSenderID(c *fiber.Ctx) error {
 	accountID := middleware.GetUserID(c)
-	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "invalid sender ID")
-		return
+		return response.BadRequest(c, "invalid sender ID")
 	}
 
 	if err := h.service.DeleteSenderID(accountID, uint(id)); err != nil {
-		handleError(c, err)
-		return
+		return handleError(c, err)
 	}
 
-	response.SuccessWithMessage(c, "sender ID deleted successfully", nil)
+	return response.SuccessWithMessage(c, "sender ID deleted successfully", nil)
 }
 
-func handleError(c *gin.Context, err error) {
+func handleError(c *fiber.Ctx, err error) error {
 	switch err.Error() {
 	case "record not found":
-		response.NotFound(c, "sender ID not found")
+		return response.NotFound(c, "sender ID not found")
 	case "record already exists":
-		response.Conflict(c, "sender ID already exists")
+		return response.Conflict(c, "sender ID already exists")
 	case "invalid input":
-		response.BadRequest(c, "invalid input")
+		return response.BadRequest(c, "invalid input")
 	default:
-		response.InternalError(c, err.Error())
+		return response.InternalError(c, err.Error())
 	}
 }
