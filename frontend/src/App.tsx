@@ -23,6 +23,7 @@ import ReportsPage from '@/pages/reports/ReportsPage'
 import APIKeysPage from '@/pages/apikeys/APIKeysPage'
 import SettingsPage from '@/pages/settings/SettingsPage'
 import ProfilePage from '@/pages/profile/ProfilePage'
+import DocumentsPage from '@/pages/documents/DocumentsPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="/sender-ids" element={<SenderIDsPage />} />
         <Route path="/wallet" element={<WalletPage />} />
         <Route path="/wallet/transfers" element={<TransfersPage />} />
+        <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/api-keys" element={<APIKeysPage />} />
         <Route path="/settings" element={<SettingsPage />} />

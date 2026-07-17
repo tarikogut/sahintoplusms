@@ -23,6 +23,7 @@ import {
   User,
   FileText,
   Key,
+  ClipboardList,
 } from 'lucide-react'
 
 interface MenuItem {
@@ -44,6 +45,7 @@ const ANABAYI_MENU: MenuItem[] = [
   { label: 'Fiyatlandırma', icon: DollarSign, path: '/pricing' },
   { label: 'Bakiye Yönetimi', icon: Wallet, path: '/wallet' },
   { label: 'Transfer Geçmişi', icon: ArrowLeftRight, path: '/wallet/transfers' },
+  { label: 'Evraklar', icon: ClipboardList, path: '/documents' },
   { label: 'Raporlar', icon: BarChart3, path: '/reports' },
   { label: 'Kullanıcılar', icon: Users, path: '/users' },
   { label: 'Ayarlar', icon: Settings, path: '/settings' },
@@ -58,6 +60,7 @@ const BAYI_MENU: MenuItem[] = [
   { label: 'Şablonlar', icon: FileText, path: '/templates' },
   { label: 'Bakiyeler', icon: Wallet, path: '/wallet' },
   { label: 'Transferler', icon: ArrowLeftRight, path: '/wallet/transfers' },
+  { label: 'Evraklar', icon: ClipboardList, path: '/documents' },
   { label: 'API', icon: Key, path: '/api-keys' },
   { label: 'Raporlar', icon: BarChart3, path: '/reports' },
   { label: 'Profil', icon: User, path: '/settings' },
@@ -73,6 +76,7 @@ const MUSTERI_MENU: MenuItem[] = [
   { label: 'API', icon: Key, path: '/api-keys' },
   { label: 'Raporlar', icon: BarChart3, path: '/reports' },
   { label: 'Bakiyem', icon: Wallet, path: '/wallet' },
+  { label: 'Evraklar', icon: ClipboardList, path: '/documents' },
   { label: 'Profil', icon: User, path: '/settings' },
 ]
 
