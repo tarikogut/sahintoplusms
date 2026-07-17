@@ -4,7 +4,6 @@ import (
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/sahintoplusms/backend/internal/middleware"
 	"github.com/sahintoplusms/backend/internal/models"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
 	"gorm.io/gorm"
@@ -49,11 +48,6 @@ type UpdateProviderRequest struct {
 }
 
 func (h *Handler) ListProviders(c *fiber.Ctx) error {
-	role := middleware.GetUserRole(c)
-	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		return response.Forbidden(c, "admin or anabAYI access required")
-	}
-
 	var providers []models.Provider
 	if err := h.db.Order("priority DESC").Find(&providers).Error; err != nil {
 		return response.InternalError(c, "failed to fetch providers")
@@ -68,11 +62,6 @@ func (h *Handler) ListProviders(c *fiber.Ctx) error {
 }
 
 func (h *Handler) GetProvider(c *fiber.Ctx) error {
-	role := middleware.GetUserRole(c)
-	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		return response.Forbidden(c, "admin or anabAYI access required")
-	}
-
 	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
 		return response.BadRequest(c, "invalid provider ID")
@@ -87,11 +76,6 @@ func (h *Handler) GetProvider(c *fiber.Ctx) error {
 }
 
 func (h *Handler) CreateProvider(c *fiber.Ctx) error {
-	role := middleware.GetUserRole(c)
-	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		return response.Forbidden(c, "admin or anabAYI access required")
-	}
-
 	var req CreateProviderRequest
 	if err := c.BodyParser(&req); err != nil {
 		return response.BadRequest(c, err.Error())
@@ -124,11 +108,6 @@ func (h *Handler) CreateProvider(c *fiber.Ctx) error {
 }
 
 func (h *Handler) UpdateProvider(c *fiber.Ctx) error {
-	role := middleware.GetUserRole(c)
-	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		return response.Forbidden(c, "admin or anabAYI access required")
-	}
-
 	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
 		return response.BadRequest(c, "invalid provider ID")
@@ -187,11 +166,6 @@ func (h *Handler) UpdateProvider(c *fiber.Ctx) error {
 }
 
 func (h *Handler) DeleteProvider(c *fiber.Ctx) error {
-	role := middleware.GetUserRole(c)
-	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		return response.Forbidden(c, "admin or anabAYI access required")
-	}
-
 	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
 		return response.BadRequest(c, "invalid provider ID")

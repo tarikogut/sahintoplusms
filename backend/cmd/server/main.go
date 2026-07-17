@@ -18,6 +18,7 @@ import (
 	"github.com/sahintoplusms/backend/internal/modules/apikeys"
 	"github.com/sahintoplusms/backend/internal/modules/auditlogs"
 	"github.com/sahintoplusms/backend/internal/modules/auth"
+	"github.com/sahintoplusms/backend/internal/modules/documents"
 	"github.com/sahintoplusms/backend/internal/modules/notifications"
 	"github.com/sahintoplusms/backend/internal/modules/phonebook"
 	"github.com/sahintoplusms/backend/internal/modules/pricing"
@@ -122,6 +123,10 @@ func main() {
 
 	providersHandler := providers.NewHandler(db, providerRegistry)
 
+	documentsRepo := documents.NewRepository(db)
+	documentsService := documents.NewService(documentsRepo, db)
+	documentsHandler := documents.NewHandler(documentsService)
+
 	app := fiber.New(fiber.Config{
 		AppName:      "TopluSMS API",
 		ErrorHandler: func(c *fiber.Ctx, err error) error {
@@ -169,6 +174,7 @@ func main() {
 	notifications.RegisterRoutes(api, notificationsHandler, authMiddleware)
 	apikeys.RegisterRoutes(api, apiKeysHandler, authMiddleware)
 	settings.RegisterRoutes(api, settingsHandler, authMiddleware)
+	documents.RegisterRoutes(api, documentsHandler, authMiddleware)
 
 	addr := fmt.Sprintf(":%s", cfg.Server.Port)
 	log.Printf("Starting server on port %s", cfg.Server.Port)

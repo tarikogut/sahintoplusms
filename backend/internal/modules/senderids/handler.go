@@ -5,7 +5,6 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/sahintoplusms/backend/internal/middleware"
-	"github.com/sahintoplusms/backend/internal/models"
 	"github.com/sahintoplusms/backend/internal/pkg/response"
 )
 
@@ -61,11 +60,6 @@ func (h *Handler) ListSenderIDs(c *fiber.Ctx) error {
 }
 
 func (h *Handler) ListAllSenderIDs(c *fiber.Ctx) error {
-	role := middleware.GetUserRole(c)
-	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		return response.Forbidden(c, "admin or anabAYI access required")
-	}
-
 	page, _ := strconv.Atoi(c.Query("page", "1"))
 	perPage, _ := strconv.Atoi(c.Query("per_page", "20"))
 
@@ -78,11 +72,6 @@ func (h *Handler) ListAllSenderIDs(c *fiber.Ctx) error {
 }
 
 func (h *Handler) ApproveSenderID(c *fiber.Ctx) error {
-	role := middleware.GetUserRole(c)
-	if role != string(models.RoleAdmin) && role != string(models.RoleAnaBayi) {
-		return response.Forbidden(c, "admin or anabAYI access required")
-	}
-
 	id, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
 		return response.BadRequest(c, "invalid sender ID")
